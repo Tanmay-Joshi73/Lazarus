@@ -1,3 +1,4 @@
+
 const probeUrl = async (url) => {
     const startTime = performance.now();
 
@@ -10,34 +11,88 @@ const probeUrl = async (url) => {
             }
         });
 
-        const endTime = performance.now();
+        // Measure time until response headers arrive.
+        const responseTime = Math.round(performance.now() - startTime);
+
+        if (response.body) {
+            try {
+                await response.body.cancel();
+            } catch {
+                return;
+            }
+        }
+
+        const success = response.status >= 200 &&
+                        response.status < 300;
 
         return {
-            success: response.ok,
+            success,
             status: response.status,
             statusText: response.statusText,
-            responseTime: Math.round(endTime - startTime),
-            outcome: response.ok ? "success" : "wrong_status"
+            responseTime,
+            outcome: success ? "success" : "wrong_status",
+            error: null
         };
 
     } catch (error) {
+        const responseTime = Math.round(performance.now() - startTime);
 
         let outcome = "connection_error";
 
-        if (error.name === "TimeoutError") {
+        // Search the error and its nested causes.
+        let currentError = error;
+        const errorCodes = [];
+
+        while (currentError) {
+            if (currentError.code) {
+                errorCodes.push(currentError.code);
+            }
+
+            currentError = currentError.cause;
+        }
+
+        if (
+            error.name === "TimeoutError" ||
+            error.name === "AbortError" ||
+            errorCodes.includes("UND_ERR_CONNECT_TIMEOUT")
+        ) {
             outcome = "timeout";
-        } else if (error.cause?.code === "ENOTFOUND") {
+
+        } else if (
+            errorCodes.includes("ENOTFOUND") ||
+            errorCodes.includes("EAI_AGAIN")
+        ) {
             outcome = "dns_error";
-        } else if (error.cause?.code === "ECONNREFUSED") {
+
+        } else if (
+            errorCodes.includes("ECONNREFUSED")
+        ) {
             outcome = "refused";
+
+        } else if (
+            errorCodes.some(code =>
+                code.startsWith("ERR_TLS") ||
+                code.startsWith("CERT_") ||
+                code.startsWith("ERR_SSL")
+            )
+        ) {
+            outcome = "tls_error";
+
+        } else if (
+            errorCodes.includes("ECONNRESET") ||
+            errorCodes.includes("EHOSTUNREACH") ||
+            errorCodes.includes("ENETUNREACH")
+        ) {
+            outcome = "connection_error";
         }
 
         return {
             success: false,
             status: null,
-            statusText: error.message,
-            responseTime: Math.round(performance.now() - startTime),
-            outcome
+            statusText: null,
+            responseTime,
+            outcome,
+            error: error.message
         };
     }
 };

@@ -1,12 +1,15 @@
 
 const { monitorUrl } = require("../service/monitor.service");
+const {
+    validateRequestUrl,
+    RequestValidationError
+} = require("../utls/request.validator");
 
 const monitorUrlController = async (req, res) => {
     try {
+        const { url } = req.body || {};
 
-        const { url } = req.body;
-
-        // 1. Check URL input
+        // 1. Validate input type and presence
         if (typeof url !== "string" || !url.trim()) {
             return res.status(400).json({
                 success: false,
@@ -14,68 +17,36 @@ const monitorUrlController = async (req, res) => {
             });
         }
 
-        let parsedUrl;
-
-        // 2. Parse URL
-        try {
-            parsedUrl = new URL(url.trim());
-        } catch (error) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid URL format"
-            });
-        }
-
         console.log("Received URL:", url);
-        console.log("Parsed hostname:", parsedUrl.hostname);
-        console.log("Parsed protocol:", parsedUrl.protocol);
 
-        // 3. Protocol validation
-        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-            return res.status(400).json({
-                success: false,
-                message: "Only HTTP and HTTPS are allowed"
-            });
-        }
+        // 2. Validate URL
+        const parsedUrl = validateRequestUrl(url.trim());
 
-        // 4. Localhost validation
-        const hostname = parsedUrl.hostname.toLowerCase();
+        console.log("Validated URL:", parsedUrl.href);
 
-        if (
-            hostname === "localhost" ||
-            hostname.endsWith(".localhost") ||
-            hostname === "127.0.0.1" ||
-            hostname === "[::1]"
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Localhost URLs are not allowed"
-            });
-        }
+        // 3. Execute monitoring
+        const result = await monitorUrl(parsedUrl.href);
 
-        // 5. Credential validation
-        if (parsedUrl.username || parsedUrl.password) {
-            return res.status(400).json({
-                success: false,
-                message: "Credentials in URLs are not allowed"
-            });
-        }
-
-        // 6. Execute monitoring
-        const result = await monitorUrl(parsedUrl.toString());
-
+        // 4. Return monitoring result
         return res.status(200).json({
             success: true,
-            message: "Ping executed successfully",
+            message: "Monitoring request completed",
             data: {
-                url: parsedUrl.toString(),
                 ...result,
-                checkedAt: new Date()
+                checkedAt: new Date().toISOString()
             }
         });
 
     } catch (error) {
         console.error("Monitor controller error:", error);
+
+        if (error instanceof RequestValidationError) {
+            return res.status(400).json({
+                success: false,
+                code: error.code,
+                message: error.message
+            });
+        }
 
         return res.status(500).json({
             success: false,
