@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 
 const pingRoutes = require("./routes/ping.routes");
+const monitorRoutes = require("./routes/monitor.routes");
 
 const app = express();
 
@@ -21,11 +22,13 @@ app.get("/", (req, res) => {
         message: "Monitoring server is running",
         status: "UP"
     });
-
 });
 
 // Ping routes
 app.use("/api/ping", pingRoutes);
+
+// Monitor routes
+app.use("/api/monitor", monitorRoutes);
 
 // Start server
 app.listen(PORT, () => {
