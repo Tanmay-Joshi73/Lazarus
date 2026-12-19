@@ -1,5 +1,5 @@
 
-const { monitorUrl } = require("../service/monitor.service");
+const { probeUrl } = require("../service/monitor.service");
 const {
     validateRequestUrl,
     RequestValidationError
@@ -25,7 +25,7 @@ const monitorUrlController = async (req, res) => {
         console.log("Validated URL:", parsedUrl.href);
 
         // 3. Execute monitoring
-        const result = await monitorUrl(parsedUrl.href);
+        const result = await probeUrl(parsedUrl.href);
 
         // 4. Return monitoring result
         return res.status(200).json({
