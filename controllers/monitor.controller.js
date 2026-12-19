@@ -8,7 +8,7 @@ const monitorUrlController = async (req, res) => {
         if (!req.body.url) {
             return res.status(400).json({
                 success: false,
-                message: "API URL is wrong"
+                message: "API URL is not present"
             });
         }
         const { url } = req.body;
@@ -28,9 +28,7 @@ const monitorUrlController = async (req, res) => {
                 throw new Error("Credentials in URLs are not allowed");
             }
 
-            if (!url.toLowerCase().includes("weather")) {
-                throw new Error("Not a weather URL");
-            }
+           
 
         } catch {
             return res.status(400).json({
