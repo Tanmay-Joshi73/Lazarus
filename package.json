@@ -4,10 +4,10 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test tests/integration.test.js tests/probeChecks_incidents.test.js tests/scheduler.test.js tests/failureClassifier_adaptive.test.js tests/analytics.test.js tests/diagnosticEngine.test.js",
-    "dev": "node server.js",
-    "start": "nodemon dev"
-  },
+  "test": "node --test tests/integration.test.js tests/probeChecks_incidents.test.js tests/scheduler.test.js tests/failureClassifier_adaptive.test.js tests/analytics.test.js tests/diagnosticEngine.test.js",
+  "dev": "nodemon server.js",
+  "start": "node server.js"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
