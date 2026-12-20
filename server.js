@@ -1,35 +1,19 @@
 require("dotenv").config();
 
-const express = require("express");
-const cors = require("cors");
-
-const pingRoutes = require("./routes/ping.routes");
-
-const app = express();
+const app = require("./src/app");
+const { connectDatabase, disconnectDatabase } = require("./src/config/database");
+const { startScheduler, stopScheduler } = require("./src/scheduler/monitor.scheduler");
+const { seedIssueDefinitions } = require("./src/services/issueDefinition.service");
 
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+const startServer = async () => {
+    try {
+        await connectDatabase();
+        await seedIssueDefinitions();
 
-// Health endpoint
-app.get("/", (req, res) => {
-
-    res.status(200).json({
-        application: "Lazarus",
-        message: "Monitoring server is running",
-        status: "UP"
-    });
-
-});
-
-// Ping routes
-app.use("/api/ping", pingRoutes);
-
-// Start server
-app.listen(PORT, () => {
-    console.log(`
+        const server = app.listen(PORT, () => {
+            console.log(`
     ==================================
        LAZARUS MONITORING SERVER
     ==================================
@@ -38,5 +22,26 @@ app.listen(PORT, () => {
        Status: Running
 
     ==================================
-    `);
-});
+            `);
+        });
+
+        await startScheduler();
+
+        const shutdown = async (signal) => {
+            console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+            stopScheduler();
+            server.close(async () => {
+                await disconnectDatabase();
+                process.exit(0);
+            });
+        };
+
+        process.on("SIGINT", () => shutdown("SIGINT"));
+        process.on("SIGTERM", () => shutdown("SIGTERM"));
+    } catch (error) {
+        console.error("Failed to start server:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();

@@ -1,0 +1,64 @@
+const express = require("express");
+const cors = require("cors");
+
+const pingRoutes = require("../routes/ping.routes");
+const legacyMonitorRoutes = require("../routes/monitor.routes");
+const authRoutes = require("./routes/auth.routes");
+const monitorRoutes = require("./routes/monitor.routes");
+const incidentRoutes = require("./routes/incident.routes");
+const issueRoutes = require("./routes/issue.routes");
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Health endpoint
+app.get("/", (req, res) => {
+    res.status(200).json({
+        application: "Lazarus",
+        message: "Monitoring server is running",
+        status: "UP"
+    });
+});
+
+// Existing probe routes (preserved)
+app.use("/api/ping", pingRoutes);
+app.use("/api/monitor", legacyMonitorRoutes);
+
+// Auth, Monitor & Incident APIs
+app.use("/api/auth", authRoutes);
+app.use("/api/monitors", monitorRoutes);
+app.use("/api/incidents", incidentRoutes);
+app.use("/api/issues", issueRoutes);
+
+// 404 fallback
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        code: "NOT_FOUND",
+        message: "Route not found"
+    });
+});
+
+// Global error handler (e.g., malformed JSON body)
+app.use((err, req, res, _next) => {
+    if (err.type === "entity.parse.failed") {
+        return res.status(400).json({
+            success: false,
+            code: "INVALID_JSON",
+            message: "Malformed JSON request body"
+        });
+    }
+
+    console.error("Unhandled application error:", err);
+    return res.status(500).json({
+        success: false,
+        code: "INTERNAL_ERROR",
+        message: "Internal server error"
+    });
+});
+
+module.exports = app;
+
