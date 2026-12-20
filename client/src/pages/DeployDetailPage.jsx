@@ -217,7 +217,7 @@ export const DeployDetailPage = () => {
       {/* Deploy & Commit Details Card */}
       <Card style={{ marginBottom: 24 }}>
         <CardHeader title="Deploy & Commit Details" subtitle={deploy.id} />
-        <div style={{ padding: "18px 20px", display: "grid", gap: 12, fontSize: "0.88rem" }}>
+        <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 12, fontSize: "0.88rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 16, borderBottom: "1px solid var(--border)", paddingBottom: 10 }}>
             <span style={{ color: "var(--text-secondary)" }}>Deploy ID</span>
             <span className="mono">{deploy.id}</span>

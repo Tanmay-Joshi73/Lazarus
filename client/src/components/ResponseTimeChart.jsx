@@ -7,7 +7,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ReferenceLine
 } from "recharts";
 
@@ -44,12 +43,13 @@ const CustomTooltip = ({ active, payload }) => {
   return (
     <div
       style={{
-        background: "#0f1623",
-        border: "1px solid #1f2937",
-        borderRadius: 8,
+        background: "#0a0a0a",
+        border: "1px solid #2a2a2a",
+        borderRadius: 6,
+        fontFamily: "var(--font-mono)",
         padding: "10px 14px",
         fontSize: "0.82rem",
-        color: "#f3f4f6"
+        color: "#ededed"
       }}
     >
       <div style={{ fontWeight: 600, marginBottom: 6 }}>
@@ -59,7 +59,7 @@ const CustomTooltip = ({ active, payload }) => {
       <div>Min: {point.minimumResponseTime !== null ? `${point.minimumResponseTime} ms` : "—"}</div>
       <div>Max: {point.maximumResponseTime !== null ? `${point.maximumResponseTime} ms` : "—"}</div>
       <div>P95: {point.p95ResponseTime !== null ? `${point.p95ResponseTime} ms` : "—"}</div>
-      <div style={{ marginTop: 6, color: "#9ca3af" }}>
+      <div style={{ marginTop: 6, color: "#8a8a8a" }}>
         Checks: {point.totalChecks} ({point.successfulChecks} UP / {point.failedChecks} DOWN)
       </div>
     </div>
@@ -94,7 +94,7 @@ export const ResponseTimeChart = ({
   for (const inc of incidents) {
     const startTs = findClosestTimestamp(points, inc.startedAt);
     if (startTs) {
-      incidentLines.push({ key: `start-${inc.id}`, x: startTs, color: "#ef4444", label: "Incident start" });
+      incidentLines.push({ key: `start-${inc.id}`, x: startTs, color: "#f43f5e", label: "Incident start" });
     }
     if (inc.resolvedAt) {
       const endTs = findClosestTimestamp(points, inc.resolvedAt);
@@ -105,7 +105,7 @@ export const ResponseTimeChart = ({
   }
 
   return (
-    <div style={{ width: "100%", height: 320, padding: "16px 16px 8px 4px" }}>
+    <div style={{ width: "100%", height: 300, padding: "8px 16px 16px 0" }}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={points}
@@ -117,21 +117,28 @@ export const ResponseTimeChart = ({
         >
           <defs>
             <linearGradient id="avgLatencyFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="#a855f7" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+          <CartesianGrid stroke="#1a1a1a" vertical={false} />
           <XAxis
             dataKey="timestamp"
             tickFormatter={formatTick}
-            stroke="#9ca3af"
-            fontSize={12}
-            minTickGap={24}
+            stroke="#525252"
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tickLine={false}
+            axisLine={{ stroke: "#1f1f1f" }}
+            minTickGap={32}
           />
-          <YAxis stroke="#9ca3af" fontSize={12} unit=" ms" width={65} />
-          <Tooltip content={<CustomTooltip />} />
-          <Legend wrapperStyle={{ fontSize: "0.8rem", paddingTop: 8 }} />
+          <YAxis
+            orientation="right"
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
+            width={56}
+          />
+          <Tooltip content={<CustomTooltip />} cursor={{ stroke: "#333" }} />
           {incidentLines.map((line) => (
             <ReferenceLine
               key={line.key}
@@ -142,16 +149,16 @@ export const ResponseTimeChart = ({
             />
           ))}
           <Area
-            type="monotone"
+            type="natural"
             dataKey="averageResponseTime"
             name="Average (ms)"
-            stroke="#6366f1"
+            stroke="#a855f7"
             strokeWidth={2}
             fill="url(#avgLatencyFill)"
             connectNulls={false}
           />
           <Line
-            type="monotone"
+            type="natural"
             dataKey="maximumResponseTime"
             name="Max (ms)"
             stroke="#f59e0b"
@@ -161,7 +168,7 @@ export const ResponseTimeChart = ({
             connectNulls={false}
           />
           <Line
-            type="monotone"
+            type="natural"
             dataKey="minimumResponseTime"
             name="Min (ms)"
             stroke="#10b981"

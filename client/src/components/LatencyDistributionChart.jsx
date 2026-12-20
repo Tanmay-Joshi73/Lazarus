@@ -18,12 +18,13 @@ const DistributionTooltip = ({ active, payload }) => {
   return (
     <div
       style={{
-        background: "#0f1623",
-        border: "1px solid #1f2937",
-        borderRadius: 8,
+        background: "#0a0a0a",
+        border: "1px solid #2a2a2a",
+        borderRadius: 6,
+        fontFamily: "var(--font-mono)",
         padding: "8px 12px",
         fontSize: "0.82rem",
-        color: "#f3f4f6"
+        color: "#ededed"
       }}
     >
       <div style={{ fontWeight: 600 }}>{item.range}</div>
@@ -49,14 +50,26 @@ export const LatencyDistributionChart = ({ distribution, totalMeasured, loading 
   }
 
   return (
-    <div style={{ width: "100%", height: 185, padding: "12px 16px 6px 4px" }}>
+    <div style={{ width: "100%", height: 200, padding: "8px 16px 16px 0" }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={distribution}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-          <XAxis dataKey="range" stroke="#6b7280" fontSize={12} />
-          <YAxis stroke="#6b7280" fontSize={12} allowDecimals={false} />
-          <Tooltip content={<DistributionTooltip />} />
-          <Bar dataKey="count" fill="#6366f1" radius={[6, 6, 0, 0]} />
+          <CartesianGrid stroke="#1a1a1a" vertical={false} />
+          <XAxis
+            dataKey="range"
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tickLine={false}
+            axisLine={{ stroke: "#1f1f1f" }}
+          />
+          <YAxis
+            orientation="right"
+            allowDecimals={false}
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
+            width={40}
+          />
+          <Tooltip content={<DistributionTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
+          <Bar dataKey="count" fill="#3b82f6" radius={[2, 2, 0, 0]} maxBarSize={56} />
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -361,7 +361,7 @@ export const ServiceDeploysPage = () => {
           ) : (
             <div
               style={{
-                padding: "16px 20px",
+                padding: "4px var(--gutter) 22px",
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                 gap: 14,
