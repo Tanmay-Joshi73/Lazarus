@@ -68,8 +68,71 @@ const getAllUserIncidents = async (req, res) => {
     }
 };
 
+const getIncidentById = async (req, res) => {
+    try {
+        const incident = await incidentService.getIncidentById({
+            userId: req.user._id,
+            incidentId: req.params.incidentId
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: incident
+        });
+    } catch (error) {
+        if (error instanceof AppError) {
+            return res.status(error.statusCode).json({
+                success: false,
+                code: error.code,
+                message: error.message
+            });
+        }
+
+        console.error("Get incident by ID error:", error);
+        return res.status(500).json({
+            success: false,
+            code: "INTERNAL_ERROR",
+            message: "Internal server error"
+        });
+    }
+};
+
+const getMonitorIncidentSummary = async (req, res) => {
+    try {
+        const { from, to } = req.query;
+        const summary = await incidentService.getMonitorIncidentSummary({
+            userId: req.user._id,
+            monitorId: req.params.id,
+            from,
+            to
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: summary
+        });
+    } catch (error) {
+        if (error instanceof AppError) {
+            return res.status(error.statusCode).json({
+                success: false,
+                code: error.code,
+                message: error.message
+            });
+        }
+
+        console.error("Get monitor incident summary error:", error);
+        return res.status(500).json({
+            success: false,
+            code: "INTERNAL_ERROR",
+            message: "Internal server error"
+        });
+    }
+};
+
 module.exports = {
     getMonitorIncidents,
-    getAllUserIncidents
+    getAllUserIncidents,
+    getIncidentById,
+    getMonitorIncidentSummary
 };
 

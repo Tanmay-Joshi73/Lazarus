@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const MONITOR_STATUSES = ["UP", "DOWN", "PENDING"];
+const MONITOR_STATUSES = ["UP", "DOWN", "DEGRADED", "NEEDS_ATTENTION", "PENDING"];
 const ALLOWED_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
 const monitorSchema = new mongoose.Schema(
@@ -82,6 +82,51 @@ const monitorSchema = new mongoose.Schema(
         lastResponseTime: {
             type: Number,
             default: null
+        },
+        currentFailureCode: {
+            type: String,
+            default: null
+        },
+        currentFailureCategory: {
+            type: String,
+            default: null
+        },
+        currentFailureMessage: {
+            type: String,
+            default: null
+        },
+        currentFailureSeverity: {
+            type: String,
+            enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+            default: null
+        },
+        currentFailureConfidence: {
+            type: String,
+            enum: ["LOW", "MEDIUM", "HIGH"],
+            default: null
+        },
+        consecutiveFailures: {
+            type: Number,
+            default: 0
+        },
+        nextCheckAt: {
+            type: Date,
+            default: null
+        },
+        retryStrategy: {
+            type: String,
+            enum: ["NORMAL", "BACKOFF", "MANUAL"],
+            default: "NORMAL"
+        },
+        autoPauseEnabled: {
+            type: Boolean,
+            default: true
+        },
+        autoPauseThreshold: {
+            type: Number,
+            default: 6,
+            min: 1,
+            max: 100
         }
     },
     {

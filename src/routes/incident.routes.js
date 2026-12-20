@@ -9,5 +9,8 @@ router.use(authMiddleware);
 // GET /api/incidents
 router.get("/", incidentController.getAllUserIncidents);
 
+// GET /api/incidents/:incidentId
+router.get("/:incidentId", incidentController.getIncidentById);
+
 module.exports = router;
 

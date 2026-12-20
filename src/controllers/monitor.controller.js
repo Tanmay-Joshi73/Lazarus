@@ -169,10 +169,27 @@ const deleteMonitor = async (req, res) => {
     }
 };
 
+const getMonitorDiagnostics = async (req, res) => {
+    try {
+        const diagnostics = await monitorService.getMonitorDiagnostics({
+            userId: req.user._id,
+            monitorId: req.params.id
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: diagnostics
+        });
+    } catch (error) {
+        return handleError(res, error, "Get monitor diagnostics");
+    }
+};
+
 module.exports = {
     createMonitor,
     getMonitors,
     getMonitorById,
+    getMonitorDiagnostics,
     updateMonitor,
     deleteMonitor
 };

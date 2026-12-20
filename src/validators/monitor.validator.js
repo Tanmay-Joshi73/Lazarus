@@ -46,7 +46,15 @@ const createMonitorSchema = z.object({
         .min(1, "At least one expected status code is required")
         .optional()
         .default([200]),
-    isActive: z.boolean().optional().default(true)
+    isActive: z.boolean().optional().default(true),
+    autoPauseEnabled: z.boolean().optional().default(true),
+    autoPauseThreshold: z
+        .number({ invalid_type_error: "autoPauseThreshold must be a number" })
+        .int("autoPauseThreshold must be an integer")
+        .min(1, "autoPauseThreshold must be at least 1")
+        .max(100, "autoPauseThreshold cannot exceed 100")
+        .optional()
+        .default(6)
 });
 
 const updateMonitorSchema = z
@@ -86,7 +94,14 @@ const updateMonitorSchema = z
             )
             .min(1, "At least one expected status code is required")
             .optional(),
-        isActive: z.boolean().optional()
+        isActive: z.boolean().optional(),
+        autoPauseEnabled: z.boolean().optional(),
+        autoPauseThreshold: z
+            .number({ invalid_type_error: "autoPauseThreshold must be a number" })
+            .int("autoPauseThreshold must be an integer")
+            .min(1, "autoPauseThreshold must be at least 1")
+            .max(100, "autoPauseThreshold cannot exceed 100")
+            .optional()
     })
     .refine((data) => Object.keys(data).length > 0, {
         message: "At least one updatable field must be provided"

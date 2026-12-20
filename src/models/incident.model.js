@@ -22,6 +22,14 @@ const incidentSchema = new mongoose.Schema(
             required: [true, "Incident cause is required"],
             trim: true
         },
+        failureCategory: {
+            type: String,
+            default: null
+        },
+        failureCode: {
+            type: String,
+            default: null
+        },
         startedAt: {
             type: Date,
             required: [true, "Incident start time is required"],

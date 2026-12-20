@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const { Monitor } = require("../models/monitor.model");
 const { Incident } = require("../models/incident.model");
+const { ProbeCheck } = require("../models/probeCheck.model");
 const probeService = require("../../service/monitor.service");
 const { supportsTransactions } = require("../config/database");
 const { AppError } = require("../utils/errors");
@@ -8,6 +9,20 @@ const {
     openIncidentForMonitor,
     resolveOpenIncidentForMonitor
 } = require("./incident.service");
+const {
+    saveProbeCheck,
+    evaluateProbeStatus
+} = require("./probeCheck.service");
+const { classifyFailure } = require("./failureClassifier.service");
+const {
+    computeAdaptiveSchedule,
+    checkRepeatedIssueInWindow
+} = require("./adaptiveMonitoring.service");
+const {
+    scheduleMonitor,
+    rescheduleMonitor,
+    unscheduleMonitor
+} = require("../scheduler/monitor.scheduler");
 
 const formatProbeFailureCause = (probeResult) => {
     if (probeResult.status !== null && probeResult.status !== undefined) {
@@ -18,13 +33,6 @@ const formatProbeFailureCause = (probeResult) => {
         return `${probeResult.outcome || "probe_error"}: ${probeResult.error}`;
     }
     return probeResult.outcome || "Probe failed";
-};
-
-const evaluateProbeStatus = (probeResult, expectedStatusCodes) => {
-    if (probeResult.status === null || probeResult.status === undefined) {
-        return false;
-    }
-    return expectedStatusCodes.includes(probeResult.status);
 };
 
 const runWithOptionalTransaction = async (fn) => {
@@ -44,22 +52,55 @@ const runWithOptionalTransaction = async (fn) => {
     }
 };
 
-const executeProbeForMonitor = async (monitor) => {
+const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
     const probeResult = await probeService.probeUrl(monitor.url);
     const checkedAt = new Date();
     const isUp = evaluateProbeStatus(probeResult, monitor.expectedStatusCodes);
-    const nextStatus = isUp ? "UP" : "DOWN";
     const responseTime = probeResult.responseTime ?? null;
 
-    const updatedMonitor = await runWithOptionalTransaction(async (session) => {
+    const classification = isUp
+        ? null
+        : await classifyFailure({ probeResult, monitor, rdapLookup });
+
+    const windowCheck = isUp
+        ? { shouldStop: false }
+        : await checkRepeatedIssueInWindow({
+              monitor,
+              classification,
+              now: checkedAt
+          });
+
+    const adaptive = computeAdaptiveSchedule({
+        monitor,
+        isUp,
+        classification,
+        probeResult,
+        now: checkedAt
+    });
+
+    if (windowCheck.shouldStop) {
+        adaptive.shouldAutoPause = true;
+        adaptive.isActive = false;
+        adaptive.nextStatus = "NEEDS_ATTENTION";
+        adaptive.retryStrategy = "MANUAL";
+        adaptive.nextCheckAt = null;
+        adaptive.nextIntervalMs = null;
+    }
+
+    const result = await runWithOptionalTransaction(async (session) => {
         const queryOptions = { returnDocument: "before", ...(session ? { session } : {}) };
         const previousMonitor = await Monitor.findByIdAndUpdate(
             monitor._id,
             {
                 $set: {
-                    currentStatus: nextStatus,
+                    currentStatus: adaptive.nextStatus,
+                    isActive: adaptive.isActive,
                     lastCheckedAt: checkedAt,
-                    lastResponseTime: responseTime
+                    lastResponseTime: responseTime,
+                    consecutiveFailures: adaptive.consecutiveFailures,
+                    nextCheckAt: adaptive.nextCheckAt,
+                    retryStrategy: adaptive.retryStrategy,
+                    ...adaptive.failureFields
                 }
             },
             queryOptions
@@ -69,15 +110,29 @@ const executeProbeForMonitor = async (monitor) => {
             return null;
         }
 
-        if (nextStatus === "DOWN") {
-            const cause = formatProbeFailureCause(probeResult);
+        const probeCheck = await saveProbeCheck(
+            monitor,
+            probeResult,
+            checkedAt,
+            session,
+            classification
+        );
+
+        const wasDown =
+            previousMonitor.currentStatus === "DOWN" ||
+            previousMonitor.currentStatus === "NEEDS_ATTENTION";
+
+        if (!isUp && !wasDown) {
+            const cause = classification?.message || formatProbeFailureCause(probeResult);
             await openIncidentForMonitor({
                 monitorId: monitor._id,
                 cause,
+                failureCategory: classification?.category || null,
+                failureCode: classification?.code || null,
                 startedAt: checkedAt,
                 session
             });
-        } else if (nextStatus === "UP") {
+        } else if (isUp && wasDown) {
             await resolveOpenIncidentForMonitor({
                 monitorId: monitor._id,
                 resolvedAt: checkedAt,
@@ -85,12 +140,30 @@ const executeProbeForMonitor = async (monitor) => {
             });
         }
 
-        return Monitor.findById(monitor._id, null, session ? { session } : undefined);
+        const updatedMonitor = await Monitor.findById(
+            monitor._id,
+            null,
+            session ? { session } : undefined
+        );
+
+        return { updatedMonitor, probeCheck };
     });
 
+    const finalMonitor = result?.updatedMonitor || null;
+    if (finalMonitor) {
+        if (adaptive.shouldAutoPause || !finalMonitor.isActive) {
+            unscheduleMonitor(finalMonitor._id);
+        } else {
+            rescheduleMonitor(finalMonitor);
+        }
+    }
+
     return {
-        monitor: updatedMonitor,
-        probeResult
+        monitor: finalMonitor,
+        probeCheck: result?.probeCheck || null,
+        probeResult,
+        classification,
+        adaptive
     };
 };
 
@@ -110,9 +183,11 @@ const createMonitor = async ({ userId, data }) => {
     });
 
     const { monitor: updatedMonitor, probeResult } = await executeProbeForMonitor(monitor);
+    const finalMonitor = updatedMonitor || monitor;
+    scheduleMonitor(finalMonitor);
 
     return {
-        monitor: updatedMonitor || monitor,
+        monitor: finalMonitor,
         initialProbe: probeResult
     };
 };
@@ -212,6 +287,16 @@ const getMonitorDetails = async ({ userId, monitorId, page = 1, limit = 20 }) =>
         isActive: monitor.isActive,
         lastCheckedAt: monitor.lastCheckedAt,
         lastResponseTime: monitor.lastResponseTime,
+        currentFailureCategory: monitor.currentFailureCategory || null,
+        currentFailureCode: monitor.currentFailureCode || null,
+        currentFailureMessage: monitor.currentFailureMessage || null,
+        severity: monitor.currentFailureSeverity || null,
+        confidence: monitor.currentFailureConfidence || null,
+        consecutiveFailures: monitor.consecutiveFailures || 0,
+        nextCheckAt: monitor.nextCheckAt || null,
+        retryStrategy: monitor.retryStrategy || "NORMAL",
+        autoPauseEnabled: monitor.autoPauseEnabled ?? true,
+        autoPauseThreshold: monitor.autoPauseThreshold ?? 6,
         createdAt: monitor.createdAt,
         updatedAt: monitor.updatedAt,
         incidents: {
@@ -252,7 +337,9 @@ const updateMonitor = async ({ userId, monitorId, updates }) => {
         "interval",
         "timeout",
         "expectedStatusCodes",
-        "isActive"
+        "isActive",
+        "autoPauseEnabled",
+        "autoPauseThreshold"
     ];
 
     for (const field of updatableFields) {
@@ -271,6 +358,7 @@ const updateMonitor = async ({ userId, monitorId, updates }) => {
         throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
     }
 
+    rescheduleMonitor(monitor);
     return monitor;
 };
 
@@ -289,10 +377,16 @@ const deleteMonitor = async ({ userId, monitorId }) => {
             return null;
         }
 
-        await Incident.deleteMany(
-            { monitorId: monitor._id },
-            session ? { session } : undefined
-        );
+        await Promise.all([
+            Incident.deleteMany(
+                { monitorId: monitor._id },
+                session ? { session } : undefined
+            ),
+            ProbeCheck.deleteMany(
+                { monitorId: monitor._id },
+                session ? { session } : undefined
+            )
+        ]);
 
         return monitor;
     });
@@ -301,14 +395,67 @@ const deleteMonitor = async ({ userId, monitorId }) => {
         throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
     }
 
-    // Future scheduler hook: cancel/unschedule any recurring job for deletedMonitor._id here.
+    unscheduleMonitor(deletedMonitor._id);
     return deletedMonitor;
+};
+
+const getMonitorDiagnostics = async ({ userId, monitorId }) => {
+    if (!mongoose.Types.ObjectId.isValid(monitorId)) {
+        throw new AppError("Invalid monitor ID", 400, "INVALID_MONITOR_ID");
+    }
+
+    const monitor = await Monitor.findOne({ _id: monitorId, userId }).lean();
+    if (!monitor) {
+        throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
+    }
+
+    const latestProbe = await ProbeCheck.findOne({ monitorId: monitor._id })
+        .sort({ checkedAt: -1 })
+        .lean();
+
+    return {
+        monitorId: monitor._id,
+        name: monitor.name,
+        url: monitor.url,
+        isActive: monitor.isActive,
+        currentStatus: monitor.currentStatus,
+        currentFailureCategory: monitor.currentFailureCategory || null,
+        currentFailureCode: monitor.currentFailureCode || null,
+        currentFailureMessage: monitor.currentFailureMessage || null,
+        severity: monitor.currentFailureSeverity || null,
+        confidence: monitor.currentFailureConfidence || null,
+        consecutiveFailures: monitor.consecutiveFailures || 0,
+        nextCheckAt: monitor.nextCheckAt || null,
+        retryStrategy: monitor.retryStrategy || "NORMAL",
+        autoPauseEnabled: monitor.autoPauseEnabled ?? true,
+        autoPauseThreshold: monitor.autoPauseThreshold ?? 6,
+        lastCheckedAt: monitor.lastCheckedAt,
+        lastResponseTime: monitor.lastResponseTime,
+        latestProbe: latestProbe
+            ? {
+                  id: latestProbe._id,
+                  status: latestProbe.status,
+                  httpStatusCode: latestProbe.httpStatusCode,
+                  responseTime: latestProbe.responseTime,
+                  errorType: latestProbe.errorType,
+                  errorMessage: latestProbe.errorMessage,
+                  failureCategory: latestProbe.failureCategory || null,
+                  failureCode: latestProbe.failureCode || null,
+                  failureMessage: latestProbe.failureMessage || null,
+                  severity: latestProbe.severity || null,
+                  confidence: latestProbe.confidence || null,
+                  retryRecommended: latestProbe.retryRecommended ?? true,
+                  checkedAt: latestProbe.checkedAt
+              }
+            : null
+    };
 };
 
 module.exports = {
     createMonitor,
     getUserMonitors,
     getMonitorDetails,
+    getMonitorDiagnostics,
     updateMonitor,
     deleteMonitor,
     executeProbeForMonitor,

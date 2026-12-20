@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test tests/integration.test.js",
+    "test": "node --test tests/integration.test.js tests/probeChecks_incidents.test.js tests/scheduler.test.js tests/failureClassifier_adaptive.test.js",
     "dev": "node server.js",
     "start": "nodemon dev"
   },

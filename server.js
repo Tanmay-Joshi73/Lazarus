@@ -2,12 +2,15 @@ require("dotenv").config();
 
 const app = require("./src/app");
 const { connectDatabase, disconnectDatabase } = require("./src/config/database");
+const { startScheduler, stopScheduler } = require("./src/scheduler/monitor.scheduler");
+const { seedIssueDefinitions } = require("./src/services/issueDefinition.service");
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
     try {
         await connectDatabase();
+        await seedIssueDefinitions();
 
         const server = app.listen(PORT, () => {
             console.log(`
@@ -22,8 +25,11 @@ const startServer = async () => {
             `);
         });
 
+        await startScheduler();
+
         const shutdown = async (signal) => {
             console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+            stopScheduler();
             server.close(async () => {
                 await disconnectDatabase();
                 process.exit(0);

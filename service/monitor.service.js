@@ -6,6 +6,7 @@ const {
 
 const MAX_REDIRECTS = 3;
 const PROBE_TIMEOUT = 10000;
+const MAX_SNIPPET_BYTES = 8192;
 
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 
@@ -18,6 +19,54 @@ const cancelResponseBody = async (response) => {
         }
     }
 };
+
+const readBoundedSnippet = async (response, maxBytes = MAX_SNIPPET_BYTES) => {
+    if (!response.body) {
+        return "";
+    }
+
+    const reader = response.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+
+    try {
+        while (totalBytes < maxBytes) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            const remaining = maxBytes - totalBytes;
+            if (value.byteLength > remaining) {
+                chunks.push(Buffer.from(value.subarray(0, remaining)));
+                totalBytes += remaining;
+                await reader.cancel().catch(() => {});
+                break;
+            }
+
+            chunks.push(Buffer.from(value));
+            totalBytes += value.byteLength;
+        }
+
+        if (totalBytes >= maxBytes) {
+            await reader.cancel().catch(() => {});
+        }
+
+        return Buffer.concat(chunks, totalBytes).toString("utf8");
+    } catch {
+        return "";
+    } finally {
+        try {
+            reader.releaseLock();
+        } catch {
+            // Ignore release errors.
+        }
+    }
+};
+
+const extractSafeHeaders = (response) => ({
+    retryAfter: response.headers.get("retry-after") || null,
+    server: response.headers.get("server") || null,
+    contentType: response.headers.get("content-type") || null
+});
 
 const probeUrl = async (url) => {
     const startTime = performance.now();
@@ -82,10 +131,21 @@ const probeUrl = async (url) => {
             }
 
             // Final non-redirect response.
-            await cancelResponseBody(response);
-
             const success = response.status >= 200 &&
                             response.status < 300;
+            const headers = extractSafeHeaders(response);
+            const contentType = (headers.contentType || "").toLowerCase();
+            const isTextContent =
+                contentType.includes("text/") ||
+                contentType.includes("application/json") ||
+                contentType.includes("application/xml");
+
+            let bodySnippet = "";
+            if (!success && isTextContent) {
+                bodySnippet = await readBoundedSnippet(response, MAX_SNIPPET_BYTES);
+            } else {
+                await cancelResponseBody(response);
+            }
 
             return {
                 success,
@@ -96,6 +156,9 @@ const probeUrl = async (url) => {
                 ),
                 outcome: success ? "success" : "wrong_status",
                 redirects,
+                headers,
+                bodySnippet,
+                errorCodes: [],
                 error: null
             };
         }
@@ -167,6 +230,9 @@ const probeUrl = async (url) => {
             responseTime,
             outcome,
             redirects,
+            headers: {},
+            bodySnippet: "",
+            errorCodes,
             error: error.message
         };
     }
