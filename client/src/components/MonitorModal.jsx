@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { ErrorBanner } from "./ui";
 
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
 
@@ -41,6 +42,15 @@ export const MonitorModal = ({ isOpen, onClose, onSubmit, initialMonitor = null 
     setError("");
   }, [initialMonitor, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
@@ -81,19 +91,30 @@ export const MonitorModal = ({ isOpen, onClose, onSubmit, initialMonitor = null 
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="monitor-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
-          <h2 className="card-title">
+          <h2 id="monitor-modal-title" className="card-title">
             {isEditing ? "Edit Monitor" : "Create New Monitor"}
           </h2>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
             <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
-            {error && <div className="alert-error">{error}</div>}
+            <ErrorBanner message={error} />
 
             <div className="form-group">
               <label className="form-label" htmlFor="mon-name">

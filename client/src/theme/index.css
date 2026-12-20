@@ -1,0 +1,26 @@
+@import "./design-tokens.css";
+
+/* Base resets and focus styles */
+*:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+:root {
+  --focus-ring: 0 0 0 2px rgba(99, 102, 241, 0.35);
+}
+
+/* Contrast-safe muted text for small sizes */
+.text-muted-safe {
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 375px) {
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

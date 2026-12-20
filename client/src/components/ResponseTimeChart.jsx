@@ -6,13 +6,34 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip
+  Tooltip,
+  Legend,
+  ReferenceLine
 } from "recharts";
+
+import { EmptyState, ErrorBanner, LoadingSkeleton } from "./ui";
 
 const formatTick = (iso) => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
+
+const findClosestTimestamp = (points, targetIso) => {
+  if (!points.length || !targetIso) return null;
+  const targetMs = new Date(targetIso).getTime();
+  if (Number.isNaN(targetMs)) return null;
+
+  let best = points[0].timestamp;
+  let bestDiff = Math.abs(new Date(best).getTime() - targetMs);
+  for (const p of points) {
+    const diff = Math.abs(new Date(p.timestamp).getTime() - targetMs);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = p.timestamp;
+    }
+  }
+  return best;
 };
 
 const CustomTooltip = ({ active, payload }) => {
@@ -45,22 +66,42 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export const ResponseTimeChart = ({ points, loading, error, onPointClick }) => {
+export const ResponseTimeChart = ({
+  points = [],
+  incidents = [],
+  loading,
+  error,
+  onPointClick
+}) => {
   if (loading) {
-    return <div className="empty-state">Loading response-time analytics...</div>;
+    return <LoadingSkeleton rows={4} height={28} />;
   }
 
   if (error) {
-    return <div className="alert-error" style={{ margin: 20 }}>{error}</div>;
+    return <ErrorBanner message={error} style={{ margin: 20 }} />;
   }
 
   if (!points || points.length === 0) {
     return (
-      <div className="empty-state">
-        <h3>No response-time data yet</h3>
-        <p>Analytics will appear after monitoring checks have been recorded for this range.</p>
-      </div>
+      <EmptyState
+        title="No response-time data yet"
+        description="Analytics will appear after monitoring checks have been recorded for this range."
+      />
     );
+  }
+
+  const incidentLines = [];
+  for (const inc of incidents) {
+    const startTs = findClosestTimestamp(points, inc.startedAt);
+    if (startTs) {
+      incidentLines.push({ key: `start-${inc.id}`, x: startTs, color: "#ef4444", label: "Incident start" });
+    }
+    if (inc.resolvedAt) {
+      const endTs = findClosestTimestamp(points, inc.resolvedAt);
+      if (endTs) {
+        incidentLines.push({ key: `end-${inc.id}`, x: endTs, color: "#10b981", label: "Recovered" });
+      }
+    }
   }
 
   return (
@@ -84,21 +125,26 @@ export const ResponseTimeChart = ({ points, loading, error, onPointClick }) => {
           <XAxis
             dataKey="timestamp"
             tickFormatter={formatTick}
-            stroke="#6b7280"
+            stroke="#9ca3af"
             fontSize={12}
             minTickGap={24}
           />
-          <YAxis
-            stroke="#6b7280"
-            fontSize={12}
-            unit=" ms"
-            width={65}
-          />
+          <YAxis stroke="#9ca3af" fontSize={12} unit=" ms" width={65} />
           <Tooltip content={<CustomTooltip />} />
+          <Legend wrapperStyle={{ fontSize: "0.8rem", paddingTop: 8 }} />
+          {incidentLines.map((line) => (
+            <ReferenceLine
+              key={line.key}
+              x={line.x}
+              stroke={line.color}
+              strokeDasharray="3 3"
+              label={{ value: line.label, position: "insideTopRight", fill: line.color, fontSize: 10 }}
+            />
+          ))}
           <Area
             type="monotone"
             dataKey="averageResponseTime"
-            name="Average"
+            name="Average (ms)"
             stroke="#6366f1"
             strokeWidth={2}
             fill="url(#avgLatencyFill)"
@@ -107,7 +153,7 @@ export const ResponseTimeChart = ({ points, loading, error, onPointClick }) => {
           <Line
             type="monotone"
             dataKey="maximumResponseTime"
-            name="Max"
+            name="Max (ms)"
             stroke="#f59e0b"
             strokeWidth={1.5}
             dot={false}
@@ -117,7 +163,7 @@ export const ResponseTimeChart = ({ points, loading, error, onPointClick }) => {
           <Line
             type="monotone"
             dataKey="minimumResponseTime"
-            name="Min"
+            name="Min (ms)"
             stroke="#10b981"
             strokeWidth={1.5}
             dot={false}
@@ -128,4 +174,3 @@ export const ResponseTimeChart = ({ points, loading, error, onPointClick }) => {
     </div>
   );
 };
-
