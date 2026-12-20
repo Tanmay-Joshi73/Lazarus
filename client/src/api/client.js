@@ -1,3 +1,5 @@
+import API_BASE_URL from "../config/api";
+
 const TOKEN_KEY = "lazarus_token";
 
 export const getStoredToken = () => localStorage.getItem(TOKEN_KEY);
@@ -29,7 +31,7 @@ export const apiRequest = async (path, { method = "GET", body, token } = {}) => 
     headers.Authorization = `Bearer ${authToken}`;
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${API_BASE_URL}/api${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined
