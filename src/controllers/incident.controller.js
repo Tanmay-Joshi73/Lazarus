@@ -129,10 +129,40 @@ const getMonitorIncidentSummary = async (req, res) => {
     }
 };
 
+const getIncidentDiagnostic = async (req, res) => {
+    try {
+        const diagnostic = await incidentService.getIncidentDiagnostic({
+            userId: req.user._id,
+            incidentId: req.params.incidentId
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: diagnostic
+        });
+    } catch (error) {
+        if (error instanceof AppError) {
+            return res.status(error.statusCode).json({
+                success: false,
+                code: error.code,
+                message: error.message
+            });
+        }
+
+        console.error("Get incident diagnostic error:", error);
+        return res.status(500).json({
+            success: false,
+            code: "INTERNAL_ERROR",
+            message: "Internal server error"
+        });
+    }
+};
+
 module.exports = {
     getMonitorIncidents,
     getAllUserIncidents,
     getIncidentById,
+    getIncidentDiagnostic,
     getMonitorIncidentSummary
 };
 

@@ -25,24 +25,24 @@ const DEFAULT_ISSUE_DEFINITIONS = [
     { code: "SSL_UNTRUSTED", category: "SSL", name: "SSL Certificate Untrusted", description: "TLS/SSL certificate is self-signed or untrusted.", defaultSeverity: "HIGH", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
 
     // HTTP
-    { code: "UNAUTHORIZED", category: "HTTP", name: "Unauthorized", description: "Endpoint returned HTTP 401 Unauthorized.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "FORBIDDEN", category: "HTTP", name: "Forbidden", description: "Endpoint returned HTTP 403 Forbidden.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "NOT_FOUND", category: "HTTP", name: "Not Found", description: "Endpoint returned HTTP 404 Not Found.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "RATE_LIMITED", category: "HTTP", name: "Rate Limited", description: "Endpoint returned HTTP 429 Too Many Requests.", defaultSeverity: "LOW", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "SERVER_ERROR", category: "HTTP", name: "Server Error", description: "Endpoint returned HTTP 5xx server error.", defaultSeverity: "HIGH", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "SERVICE_UNAVAILABLE", category: "HTTP", name: "Service Unavailable", description: "Endpoint returned HTTP 503 Service Unavailable.", defaultSeverity: "HIGH", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "UNEXPECTED_STATUS", category: "HTTP", name: "Unexpected Status", description: "Endpoint returned an unexpected HTTP status code.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "UNAUTHORIZED", category: "HTTP", name: "Unauthorized", description: "Endpoint returned HTTP 401 Unauthorized.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "FORBIDDEN", category: "HTTP", name: "Forbidden", description: "Endpoint returned HTTP 403 Forbidden.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "NOT_FOUND", category: "HTTP", name: "Not Found", description: "Endpoint returned HTTP 404 Not Found.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "RATE_LIMITED", category: "HTTP", name: "Rate Limited", description: "Endpoint returned HTTP 429 Too Many Requests.", defaultSeverity: "LOW", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "SERVER_ERROR", category: "HTTP", name: "Server Error", description: "Endpoint returned HTTP 5xx server error.", defaultSeverity: "HIGH", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "SERVICE_UNAVAILABLE", category: "HTTP", name: "Service Unavailable", description: "Endpoint returned HTTP 503 Service Unavailable.", defaultSeverity: "HIGH", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "UNEXPECTED_STATUS", category: "HTTP", name: "Unexpected Status", description: "Endpoint returned an unexpected HTTP status code.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
 
     // NETWORK
-    { code: "TIMEOUT", category: "NETWORK", name: "Request Timeout", description: "Monitoring request timed out.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "CONNECTION_REFUSED", category: "NETWORK", name: "Connection Refused", description: "Target host refused the connection.", defaultSeverity: "HIGH", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "CONNECTION_RESET", category: "NETWORK", name: "Connection Reset", description: "Connection was reset by peer.", defaultSeverity: "HIGH", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "NETWORK_UNREACHABLE", category: "NETWORK", name: "Network Unreachable", description: "Network or host route is unreachable.", defaultSeverity: "HIGH", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "TIMEOUT", category: "NETWORK", name: "Request Timeout", description: "Monitoring request timed out.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "CONNECTION_REFUSED", category: "NETWORK", name: "Connection Refused", description: "Target host refused the connection.", defaultSeverity: "HIGH", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "CONNECTION_RESET", category: "NETWORK", name: "Connection Reset", description: "Connection was reset by peer.", defaultSeverity: "HIGH", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "NETWORK_UNREACHABLE", category: "NETWORK", name: "Network Unreachable", description: "Network or host route is unreachable.", defaultSeverity: "HIGH", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
 
     // APPLICATION
-    { code: "APPLICATION_ERROR", category: "APPLICATION", name: "Application Error", description: "Internal application or classification error.", defaultSeverity: "LOW", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "INVALID_RESPONSE", category: "APPLICATION", name: "Invalid Response", description: "Invalid HTTP response or redirect loop.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
-    { code: "UNEXPECTED_CONTENT", category: "APPLICATION", name: "Unexpected Content", description: "Response content did not match expectations.", defaultSeverity: "MEDIUM", autoStopEnabled: false, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 }
+    { code: "APPLICATION_ERROR", category: "APPLICATION", name: "Application Error", description: "Internal application or classification error.", defaultSeverity: "LOW", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "INVALID_RESPONSE", category: "APPLICATION", name: "Invalid Response", description: "Invalid HTTP response or redirect loop.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 },
+    { code: "UNEXPECTED_CONTENT", category: "APPLICATION", name: "Unexpected Content", description: "Response content did not match expectations.", defaultSeverity: "MEDIUM", autoStopEnabled: true, autoStopWindowMinutes: 15, minRepeatCountInWindow: 3 }
 ];
 
 const issueCache = new Map();
@@ -51,7 +51,7 @@ const seedIssueDefinitions = async () => {
     const ops = DEFAULT_ISSUE_DEFINITIONS.map((item) => ({
         updateOne: {
             filter: { code: item.code },
-            update: { $setOnInsert: item },
+            update: { $set: item },
             upsert: true
         }
     }));

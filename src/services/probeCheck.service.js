@@ -3,6 +3,10 @@ const { ProbeCheck } = require("../models/probeCheck.model");
 const { Monitor } = require("../models/monitor.model");
 const { AppError } = require("../utils/errors");
 
+/**
+ * Evaluates whether a probe succeeded strictly against the monitor's
+ * configured expectedStatusCodes (never treating unexpected 2xx/3xx/4xx/5xx as UP).
+ */
 const evaluateProbeStatus = (probeResult, expectedStatusCodes = [200]) => {
     if (probeResult.status === null || probeResult.status === undefined) {
         return false;
@@ -53,6 +57,9 @@ const formatProbeCheckDoc = (
     };
 };
 
+/**
+ * Appends a new immutable ProbeCheck record for every probe execution.
+ */
 const saveProbeCheck = async (
     monitor,
     probeResult,

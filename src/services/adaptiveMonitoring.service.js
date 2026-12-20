@@ -33,6 +33,12 @@ const parseRetryAfterMs = (retryAfterHeader, nowMs = Date.now()) => {
     return null;
 };
 
+/**
+ * Computes the next scheduled check interval, retryStrategy, and consecutive failure
+ * count based on failure classification, HTTP Retry-After, and user auto-pause config.
+ * Keeps the first failure at baseIntervalMs so the 15-minute repeat-issue detector
+ * can confirm persistent problems before applying long backoff.
+ */
 const computeAdaptiveSchedule = ({
     monitor,
     isUp,
@@ -106,7 +112,8 @@ const computeAdaptiveSchedule = ({
         );
     } else if (
         PERSISTENT_FAILURE_CODES.has(classification?.code) &&
-        classification?.confidence === "HIGH"
+        classification?.confidence === "HIGH" &&
+        nextConsecutiveFailures > 1
     ) {
         nextIntervalMs = Math.min(
             MAX_BACKOFF_MS,
@@ -132,6 +139,11 @@ const computeAdaptiveSchedule = ({
     };
 };
 
+/**
+ * Checks whether a monitor should be stopped because the same failureCode is
+ * repeating continuously (either >= minRepeatCount consecutive identical errors
+ * regardless of backoff interval, or >= minRepeatCount within the 15-minute window).
+ */
 const checkRepeatedIssueInWindow = async ({
     monitor,
     classification,
@@ -143,14 +155,27 @@ const checkRepeatedIssueInWindow = async ({
     }
 
     const issueDef = await getIssueDefinition(classification.code);
-    if (!issueDef || !issueDef.autoStopEnabled) {
+    if (issueDef && issueDef.autoStopEnabled === false) {
         return { shouldStop: false, repeatCount: 0, windowMinutes: 15 };
     }
 
-    const windowMinutes = issueDef.autoStopWindowMinutes || 15;
-    const minRepeatCount = issueDef.minRepeatCountInWindow || 3;
-    const windowStart = new Date(now.getTime() - windowMinutes * 60 * 1000);
+    const windowMinutes = issueDef?.autoStopWindowMinutes || 15;
+    const minRepeatCount = issueDef?.minRepeatCountInWindow || 3;
 
+    // 1. Consecutive identical failureCode check (works even across long backoff intervals)
+    const isSameAsPrevious = monitor.currentFailureCode === classification.code;
+    const consecutiveSameCount = isSameAsPrevious ? (monitor.consecutiveFailures || 0) + 1 : 1;
+    if (consecutiveSameCount >= minRepeatCount) {
+        return {
+            shouldStop: true,
+            repeatCount: consecutiveSameCount,
+            windowMinutes,
+            minRepeatCount
+        };
+    }
+
+    // 2. Sliding 15-minute window check on ProbeChecks
+    const windowStart = new Date(now.getTime() - windowMinutes * 60 * 1000);
     const query = ProbeCheck.countDocuments({
         monitorId: monitor._id,
         failureCode: classification.code,
@@ -161,7 +186,6 @@ const checkRepeatedIssueInWindow = async ({
         query.session(session);
     }
 
-    // Current failure is either already saved or about to be saved; +1 if checked before save
     const existingCount = await query;
     const totalInWindow = existingCount + 1;
 

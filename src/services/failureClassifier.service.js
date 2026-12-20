@@ -324,11 +324,33 @@ const classifyHttpFailure = (probeResult) => {
         };
     }
 
+    if (status === 502) {
+        return {
+            category: "HTTP",
+            code: "BAD_GATEWAY",
+            message: "Reverse proxy or gateway received an invalid response from upstream (HTTP 502).",
+            severity: "HIGH",
+            retryRecommended: true,
+            confidence: "HIGH"
+        };
+    }
+
     if (status === 503) {
         return {
             category: "HTTP",
             code: "SERVICE_UNAVAILABLE",
             message: "The service is temporarily unavailable (HTTP 503).",
+            severity: "HIGH",
+            retryRecommended: true,
+            confidence: "HIGH"
+        };
+    }
+
+    if (status === 504) {
+        return {
+            category: "HTTP",
+            code: "GATEWAY_TIMEOUT",
+            message: "Gateway or proxy timed out waiting for upstream response (HTTP 504).",
             severity: "HIGH",
             retryRecommended: true,
             confidence: "HIGH"
@@ -356,6 +378,11 @@ const classifyHttpFailure = (probeResult) => {
     };
 };
 
+/**
+ * Classifies an unsuccessful probe result into a structured failure category, code,
+ * severity, confidence, and retry recommendation using deterministic rules.
+ * Never throws; returns APPLICATION_ERROR fallback if classification fails.
+ */
 const classifyFailure = async ({
     probeResult,
     monitor,

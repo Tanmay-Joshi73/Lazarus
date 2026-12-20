@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const { Monitor } = require("../models/monitor.model");
 const { Incident } = require("../models/incident.model");
 const { ProbeCheck } = require("../models/probeCheck.model");
+const { IncidentDiagnostic } = require("../models/incidentDiagnostic.model");
 const probeService = require("../../service/monitor.service");
 const { supportsTransactions } = require("../config/database");
 const { AppError } = require("../utils/errors");
@@ -23,6 +24,10 @@ const {
     rescheduleMonitor,
     unscheduleMonitor
 } = require("../scheduler/monitor.scheduler");
+const {
+    analyzeAndSaveIncidentDiagnostic,
+    getLiveMonitorDiagnostics
+} = require("./diagnosticEngine.service");
 
 const formatProbeFailureCause = (probeResult) => {
     if (probeResult.status !== null && probeResult.status !== undefined) {
@@ -35,6 +40,10 @@ const formatProbeFailureCause = (probeResult) => {
     return probeResult.outcome || "Probe failed";
 };
 
+/**
+ * Runs a function inside a MongoDB transaction when supported (replica set / mongos),
+ * or executes directly without a session on standalone MongoDB deployments.
+ */
 const runWithOptionalTransaction = async (fn) => {
     if (!supportsTransactions()) {
         return fn(null);
@@ -52,6 +61,13 @@ const runWithOptionalTransaction = async (fn) => {
     }
 };
 
+/**
+ * Executes an end-to-end monitoring check for a monitor:
+ * 1. Runs the SSRF-protected probeUrl() engine
+ * 2. Classifies any failure and computes adaptive backoff / auto-stop
+ * 3. Atomically updates Monitor state, appends a ProbeCheck, and transitions Incidents
+ * 4. Triggers rule-based IncidentDiagnostic analysis on new incidents or milestones
+ */
 const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
     const probeResult = await probeService.probeUrl(monitor.url);
     const checkedAt = new Date();
@@ -122,9 +138,12 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
             previousMonitor.currentStatus === "DOWN" ||
             previousMonitor.currentStatus === "NEEDS_ATTENTION";
 
+        let incidentForDiagnostics = null;
+        let shouldAnalyzeDiagnostics = false;
+
         if (!isUp && !wasDown) {
             const cause = classification?.message || formatProbeFailureCause(probeResult);
-            await openIncidentForMonitor({
+            incidentForDiagnostics = await openIncidentForMonitor({
                 monitorId: monitor._id,
                 cause,
                 failureCategory: classification?.category || null,
@@ -132,6 +151,20 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
                 startedAt: checkedAt,
                 session
             });
+            shouldAnalyzeDiagnostics = true;
+        } else if (!isUp && wasDown) {
+            const codeChanged =
+                previousMonitor.currentFailureCode !== (classification?.code || null);
+            const hitMilestone =
+                adaptive.consecutiveFailures === 3 || adaptive.consecutiveFailures === 5;
+            if (codeChanged || hitMilestone) {
+                incidentForDiagnostics = await Incident.findOne(
+                    { monitorId: monitor._id, status: "OPEN" },
+                    null,
+                    session ? { session } : undefined
+                );
+                shouldAnalyzeDiagnostics = Boolean(incidentForDiagnostics);
+            }
         } else if (isUp && wasDown) {
             await resolveOpenIncidentForMonitor({
                 monitorId: monitor._id,
@@ -146,10 +179,16 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
             session ? { session } : undefined
         );
 
-        return { updatedMonitor, probeCheck };
+        return { updatedMonitor, probeCheck, incidentForDiagnostics, shouldAnalyzeDiagnostics };
     });
 
     const finalMonitor = result?.updatedMonitor || null;
+    if (finalMonitor && result?.shouldAnalyzeDiagnostics && result?.incidentForDiagnostics) {
+        await analyzeAndSaveIncidentDiagnostic({
+            monitor: finalMonitor,
+            incident: result.incidentForDiagnostics
+        });
+    }
     if (finalMonitor) {
         if (adaptive.shouldAutoPause || !finalMonitor.isActive) {
             unscheduleMonitor(finalMonitor._id);
@@ -385,6 +424,10 @@ const deleteMonitor = async ({ userId, monitorId }) => {
             ProbeCheck.deleteMany(
                 { monitorId: monitor._id },
                 session ? { session } : undefined
+            ),
+            IncidentDiagnostic.deleteMany(
+                { monitorId: monitor._id },
+                session ? { session } : undefined
             )
         ]);
 
@@ -409,9 +452,12 @@ const getMonitorDiagnostics = async ({ userId, monitorId }) => {
         throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
     }
 
-    const latestProbe = await ProbeCheck.findOne({ monitorId: monitor._id })
-        .sort({ checkedAt: -1 })
-        .lean();
+    const [latestProbe, liveDiagnostics] = await Promise.all([
+        ProbeCheck.findOne({ monitorId: monitor._id })
+            .sort({ checkedAt: -1 })
+            .lean(),
+        getLiveMonitorDiagnostics({ monitor })
+    ]);
 
     return {
         monitorId: monitor._id,
@@ -431,6 +477,8 @@ const getMonitorDiagnostics = async ({ userId, monitorId }) => {
         autoPauseThreshold: monitor.autoPauseThreshold ?? 6,
         lastCheckedAt: monitor.lastCheckedAt,
         lastResponseTime: monitor.lastResponseTime,
+        diagnosticReport: liveDiagnostics.report,
+        performanceAnalysis: liveDiagnostics.performanceAnalysis,
         latestProbe: latestProbe
             ? {
                   id: latestProbe._id,

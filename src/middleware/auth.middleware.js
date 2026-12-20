@@ -2,6 +2,11 @@ const mongoose = require("mongoose");
 const User = require("../models/user.model");
 const { verifyToken } = require("../utils/jwt.utils");
 
+/**
+ * Express middleware that authenticates requests using a Bearer JWT.
+ * Rejects missing, malformed, expired, or unknown-user tokens with HTTP 401
+ * and attaches only safe user fields to req.user.
+ */
 const authMiddleware = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;

@@ -3,6 +3,7 @@ const authMiddleware = require("../middleware/auth.middleware");
 const monitorController = require("../controllers/monitor.controller");
 const incidentController = require("../controllers/incident.controller");
 const probeCheckController = require("../controllers/probeCheck.controller");
+const analyticsController = require("../controllers/analytics.controller");
 
 const router = express.Router();
 
@@ -37,6 +38,13 @@ router.get("/:id/incidents/summary", incidentController.getMonitorIncidentSummar
 
 // GET /api/monitors/:id/incidents
 router.get("/:id/incidents", incidentController.getMonitorIncidents);
+
+// Analytics endpoints
+router.get("/:id/analytics/response-time", analyticsController.getResponseTime);
+router.get("/:id/analytics/summary", analyticsController.getSummary);
+router.get("/:id/analytics/latency-distribution", analyticsController.getLatencyDistribution);
+router.get("/:id/analytics/availability", analyticsController.getAvailability);
+router.get("/:id/analytics/incidents", analyticsController.getIncidents);
 
 module.exports = router;
 

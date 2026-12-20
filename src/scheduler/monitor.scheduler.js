@@ -12,6 +12,11 @@ const getMonitorIdKey = (monitorOrId) => {
     return monitorOrId.toString();
 };
 
+/**
+ * Executes a single scheduled probe for an active monitor.
+ * Uses an in-flight set to prevent overlapping probes when a check exceeds the interval,
+ * and auto-unschedules if the monitor was paused or deleted in MongoDB.
+ */
 const runScheduledProbe = async (monitorIdKey) => {
     if (!schedulerActive || runningProbes.has(monitorIdKey)) {
         return;
@@ -46,6 +51,11 @@ const unscheduleMonitor = (monitorOrId) => {
     return true;
 };
 
+/**
+ * Schedules or updates the recurring interval timer for an active monitor.
+ * Respects monitor.nextCheckAt for adaptive backoff while preserving any
+ * explicit overrideIntervalMs used in tests.
+ */
 const scheduleMonitor = (monitor, { overrideIntervalMs } = {}) => {
     if (!schedulerActive || !monitor || !monitor.isActive) {
         return false;

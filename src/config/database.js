@@ -3,6 +3,10 @@ const mongoose = require("mongoose");
 let listenersAttached = false;
 let transactionsSupported = false;
 
+/**
+ * Inspects the MongoDB server topology to determine whether multi-document
+ * transactions are supported (replica set or sharded cluster vs standalone).
+ */
 const detectTransactionSupport = async () => {
     try {
         const admin = mongoose.connection.db.admin();
@@ -33,6 +37,10 @@ const attachConnectionListeners = () => {
     });
 };
 
+/**
+ * Connects to MongoDB via Mongoose, attaches lifecycle listeners once,
+ * and caches transaction support for the active deployment topology.
+ */
 const connectDatabase = async (uri = process.env.MONGODB_URI) => {
     if (!uri) {
         throw new Error("MONGODB_URI environment variable is not defined.");

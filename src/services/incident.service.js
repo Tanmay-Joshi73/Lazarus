@@ -1,8 +1,15 @@
 const mongoose = require("mongoose");
 const { Incident } = require("../models/incident.model");
 const { Monitor } = require("../models/monitor.model");
+const { IncidentDiagnostic } = require("../models/incidentDiagnostic.model");
+const { analyzeAndSaveIncidentDiagnostic } = require("./diagnosticEngine.service");
 const { AppError } = require("../utils/errors");
 
+/**
+ * Opens a new OPEN incident for a monitor.
+ * Relies on the MongoDB partial unique index on { monitorId: 1 } (status: "OPEN")
+ * so concurrent probes cannot create duplicate open incidents.
+ */
 const openIncidentForMonitor = async ({
     monitorId,
     cause,
@@ -38,6 +45,10 @@ const openIncidentForMonitor = async ({
     }
 };
 
+/**
+ * Resolves the currently OPEN incident for a monitor and records
+ * total downtime duration in milliseconds.
+ */
 const resolveOpenIncidentForMonitor = async ({
     monitorId,
     resolvedAt = new Date(),
@@ -296,11 +307,39 @@ const getMonitorIncidentSummary = async ({ userId, monitorId, from, to }) => {
     };
 };
 
+const getIncidentDiagnostic = async ({ userId, incidentId }) => {
+    if (!mongoose.Types.ObjectId.isValid(incidentId)) {
+        throw new AppError("Invalid incident ID", 400, "INVALID_INCIDENT_ID");
+    }
+
+    const incident = await Incident.findById(incidentId).lean();
+    if (!incident) {
+        throw new AppError("Incident not found", 404, "INCIDENT_NOT_FOUND");
+    }
+
+    const monitor = await Monitor.findOne({
+        _id: incident.monitorId,
+        userId
+    }).lean();
+
+    if (!monitor) {
+        throw new AppError("Incident not found", 404, "INCIDENT_NOT_FOUND");
+    }
+
+    let diagnostic = await IncidentDiagnostic.findOne({ incidentId: incident._id }).lean();
+    if (!diagnostic) {
+        diagnostic = await analyzeAndSaveIncidentDiagnostic({ monitor, incident });
+    }
+
+    return diagnostic;
+};
+
 module.exports = {
     openIncidentForMonitor,
     resolveOpenIncidentForMonitor,
     getMonitorIncidents,
     getUserIncidents,
     getIncidentById,
+    getIncidentDiagnostic,
     getMonitorIncidentSummary
 };

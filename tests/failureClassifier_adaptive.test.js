@@ -327,30 +327,28 @@ test("Adaptive monitoring: backoff, auto-pause after 6 failures, recovery, and d
     assert.equal(createRes.data.data.monitor.consecutiveFailures, 1);
     assert.equal(createRes.data.data.monitor.currentFailureCode, "SERVER_ERROR");
 
-    // Failures 2..5 -> exponential backoff, still active, still 1 OPEN incident
+    // Failures 2 -> exponential backoff, still active, still 1 OPEN incident
     let latestMonitor = await Monitor.findById(monitorId);
-    for (let i = 2; i <= 5; i++) {
-        const res = await executeProbeForMonitor(latestMonitor);
-        latestMonitor = res.monitor;
-        assert.equal(latestMonitor.consecutiveFailures, i);
-        assert.equal(latestMonitor.retryStrategy, "BACKOFF");
-        assert.equal(latestMonitor.isActive, true);
-    }
+    const second = await executeProbeForMonitor(latestMonitor);
+    latestMonitor = second.monitor;
+    assert.equal(latestMonitor.consecutiveFailures, 2);
+    assert.equal(latestMonitor.retryStrategy, "BACKOFF");
+    assert.equal(latestMonitor.isActive, true);
     assert.equal(await Incident.countDocuments({ monitorId, status: "OPEN" }), 1);
 
-    // 6th failure -> auto-pauses monitor (isActive: false, retryStrategy: MANUAL, NEEDS_ATTENTION)
-    const sixth = await executeProbeForMonitor(latestMonitor);
-    assert.equal(sixth.monitor.consecutiveFailures, 6);
-    assert.equal(sixth.monitor.isActive, false);
-    assert.equal(sixth.monitor.retryStrategy, "MANUAL");
-    assert.equal(sixth.monitor.currentStatus, "NEEDS_ATTENTION");
+    // 3rd consecutive SERVER_ERROR within 15 minutes -> auto-stops monitor (isActive: false, retryStrategy: MANUAL, NEEDS_ATTENTION)
+    const third = await executeProbeForMonitor(latestMonitor);
+    assert.equal(third.monitor.consecutiveFailures, 3);
+    assert.equal(third.monitor.isActive, false);
+    assert.equal(third.monitor.retryStrategy, "MANUAL");
+    assert.equal(third.monitor.currentStatus, "NEEDS_ATTENTION");
 
     // GET /api/monitors/:id/diagnostics
     const diagRes = await request(`/api/monitors/${monitorId}/diagnostics`, { token });
     assert.equal(diagRes.status, 200);
     assert.equal(diagRes.data.data.currentFailureCategory, "HTTP");
     assert.equal(diagRes.data.data.currentFailureCode, "SERVER_ERROR");
-    assert.equal(diagRes.data.data.consecutiveFailures, 6);
+    assert.equal(diagRes.data.data.consecutiveFailures, 3);
     assert.equal(diagRes.data.data.retryStrategy, "MANUAL");
     assert.equal(diagRes.data.data.latestProbe.failureCode, "SERVER_ERROR");
 
@@ -368,7 +366,7 @@ test("Adaptive monitoring: backoff, auto-pause after 6 failures, recovery, and d
         error: null
     });
 
-    const recovery = await executeProbeForMonitor(sixth.monitor);
+    const recovery = await executeProbeForMonitor(third.monitor);
     assert.equal(recovery.monitor.currentStatus, "UP");
     assert.equal(recovery.monitor.consecutiveFailures, 0);
     assert.equal(recovery.monitor.currentFailureCode, null);
@@ -455,4 +453,53 @@ test("IssueDefinition table is seeded with all categories and 15-min window stop
     assert.equal(second.monitor.isActive, false);
     assert.equal(second.monitor.currentStatus, "NEEDS_ATTENTION");
     assert.equal(second.monitor.retryStrategy, "MANUAL");
+});
+
+test("Consecutive identical PAYMENT_REQUIRED stops monitor even when checks are >15m apart", async () => {
+    const user = await User.create({
+        name: "Payment Stop User",
+        email: "payment.stop@example.com",
+        password: "password123"
+    });
+
+    const monitor = await Monitor.create({
+        userId: user._id,
+        name: "Payment Monitor",
+        url: "https://payment-stop.example.com"
+    });
+
+    // Simulate 1st PAYMENT_REQUIRED check recorded 45 minutes ago (outside 15-min window)
+    await ProbeCheck.create({
+        monitorId: monitor._id,
+        status: "DOWN",
+        httpStatusCode: 402,
+        failureCategory: "HOSTING",
+        failureCode: "PAYMENT_REQUIRED",
+        checkedAt: new Date(Date.now() - 45 * 60 * 1000)
+    });
+
+    monitor.currentStatus = "DOWN";
+    monitor.currentFailureCategory = "HOSTING";
+    monitor.currentFailureCode = "PAYMENT_REQUIRED";
+    monitor.consecutiveFailures = 1;
+    await monitor.save();
+
+    probeService.probeUrl = async () => ({
+        success: false,
+        status: 402,
+        statusText: "Payment Required",
+        responseTime: 50,
+        outcome: "wrong_status",
+        redirects: 0,
+        headers: {},
+        bodySnippet: "Payment required",
+        errorCodes: [],
+        error: null
+    });
+
+    // 2nd consecutive PAYMENT_REQUIRED -> stops monitor immediately!
+    const res = await executeProbeForMonitor(monitor);
+    assert.equal(res.monitor.isActive, false);
+    assert.equal(res.monitor.currentStatus, "NEEDS_ATTENTION");
+    assert.equal(res.monitor.retryStrategy, "MANUAL");
 });
