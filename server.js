@@ -12,7 +12,7 @@ const startServer = async () => {
         await connectDatabase();
         await seedIssueDefinitions();
 
-        const server = app.listen(PORT, () => {
+        const server = app.listen(PORT,'0.0.0.0',() => {
             console.log(`
     ==================================
        LAZARUS MONITORING SERVER
