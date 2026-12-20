@@ -74,6 +74,24 @@ const STATUS_META = {
     className: "badge badge-resolved",
     tooltip: "Incident has recovered and is closed",
     Icon: CheckCircle2
+  },
+  VALID: {
+    label: "Valid",
+    className: "badge badge-up",
+    tooltip: "API key verified against provider",
+    Icon: CheckCircle2
+  },
+  INVALID: {
+    label: "Invalid",
+    className: "badge badge-down",
+    tooltip: "API key failed provider verification",
+    Icon: XCircle
+  },
+  UNCHECKED: {
+    label: "Unchecked",
+    className: "badge badge-pending",
+    tooltip: "API key has not been verified yet",
+    Icon: Clock
   }
 };
 
