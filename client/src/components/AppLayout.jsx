@@ -8,6 +8,7 @@ import {
   Menu,
   Plug,
   Radio,
+  Rocket,
   X
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -16,6 +17,7 @@ import { useSystemStatus } from "../context/SystemStatusContext";
 const NAV_ITEMS = [
   { to: "/", label: "Monitors", Icon: Radio, end: true },
   { to: "/incidents", label: "Incidents", Icon: AlertTriangle },
+  { to: "/deploys", label: "Deploys", Icon: Rocket },
   { to: "/integrations", label: "Integrations", Icon: Plug },
   { to: "/activity", label: "Activity", Icon: History }
 ];
