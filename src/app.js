@@ -10,8 +10,32 @@ const issueRoutes = require("./routes/issue.routes");
 
 const app = express();
 
+const DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+];
+
+const configuredOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+const allowedOrigins = Array.from(
+    new Set([...DEFAULT_ALLOWED_ORIGINS, ...configuredOrigins])
+);
+
 // Middleware
-app.use(cors());
+app.use(
+    cors({
+        origin(origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+            return callback(new Error("Origin not allowed by CORS"));
+        },
+        credentials: true
+    })
+);
 app.use(express.json());
 
 // Health endpoint
