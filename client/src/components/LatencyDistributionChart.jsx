@@ -8,6 +8,8 @@ import {
   Tooltip
 } from "recharts";
 
+import { EmptyState, LoadingSkeleton } from "./ui";
+
 const DistributionTooltip = ({ active, payload }) => {
   if (!active || !payload || payload.length === 0) return null;
   const item = payload[0]?.payload;
@@ -34,20 +36,20 @@ const DistributionTooltip = ({ active, payload }) => {
 
 export const LatencyDistributionChart = ({ distribution, totalMeasured, loading }) => {
   if (loading) {
-    return <div className="empty-state">Loading latency distribution...</div>;
+    return <LoadingSkeleton rows={3} height={24} />;
   }
 
   if (!distribution || totalMeasured === 0) {
     return (
-      <div className="empty-state">
-        <h3>No latency measurements</h3>
-        <p>Distribution will appear once probes record response times.</p>
-      </div>
+      <EmptyState
+        title="No latency measurements"
+        description="Distribution will appear once probes record response times."
+      />
     );
   }
 
   return (
-    <div style={{ width: "100%", height: 260, padding: "16px 16px 8px 4px" }}>
+    <div style={{ width: "100%", height: 185, padding: "12px 16px 6px 4px" }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={distribution}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />

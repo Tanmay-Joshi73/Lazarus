@@ -1,8 +1,18 @@
+import { useEffect } from "react";
 import { X } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
 import { formatDateTime } from "../utils/format";
 
 export const ProbeInspectorModal = ({ probe, method, onClose }) => {
+  useEffect(() => {
+    if (!probe) return;
+    const handleKey = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [probe, onClose]);
+
   if (!probe) return null;
 
   const rows = [
@@ -27,16 +37,45 @@ export const ProbeInspectorModal = ({ probe, method, onClose }) => {
   ].filter(Boolean);
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-backdrop"
+      style={{
+        display: "flex",
+        justifyContent: "flex-end",
+        alignItems: "stretch",
+        padding: 0
+      }}
+      onClick={onClose}
+    >
+      <aside
+        className="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Probe check details"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: "100%",
+          maxWidth: 440,
+          height: "100vh",
+          borderRadius: 0,
+          borderLeft: "1px solid var(--border)",
+          display: "flex",
+          flexDirection: "column"
+        }}
+      >
         <div className="modal-header">
-          <h2 className="card-title">Probe Check Inspection</h2>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
+          <h2 className="card-title">Probe Check Details</h2>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onClose}
+            aria-label="Close probe drawer"
+          >
             <X size={16} />
           </button>
         </div>
 
-        <div className="modal-body">
+        <div className="modal-body" style={{ flex: 1, overflowY: "auto" }}>
           <div style={{ display: "grid", gap: 12 }}>
             {rows.map((row) => (
               <div
@@ -62,10 +101,9 @@ export const ProbeInspectorModal = ({ probe, method, onClose }) => {
             Close
           </button>
         </div>
-      </div>
+      </aside>
     </div>
   );
 };
 
 export default ProbeInspectorModal;
-

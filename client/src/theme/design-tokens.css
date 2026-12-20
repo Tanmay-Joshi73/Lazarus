@@ -1,0 +1,93 @@
+:root {
+  /* Color palette */
+  --color-bg-primary: var(--bg-primary);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-surface-hover: var(--bg-surface-hover);
+  --color-bg-input: var(--bg-input);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-focus: var(--border-focus);
+  --color-up: var(--up);
+  --color-up-bg: var(--up-bg);
+  --color-down: var(--down);
+  --color-down-bg: var(--down-bg);
+  --color-pending: var(--pending);
+  --color-pending-bg: var(--pending-bg);
+  --color-muted: var(--text-secondary);
+  --color-error: #f87171;
+  --color-warning: #f59e0b;
+  --color-info: #3b82f6;
+  --color-success: #10b981;
+
+  /* Status colors — all required statuses mapped explicitly (WCAG >= 4.5:1 on dark surface) */
+  --color-status-up: #34d399;
+  --color-status-up-bg: rgba(16, 185, 129, 0.14);
+  --color-status-cold-start: #60a5fa;
+  --color-status-cold-start-bg: rgba(59, 130, 246, 0.14);
+  --color-status-degraded: #fbbf24;
+  --color-status-degraded-bg: rgba(245, 158, 11, 0.14);
+  --color-status-needs-attention: #fbbf24;
+  --color-status-needs-attention-bg: rgba(245, 158, 11, 0.14);
+  --color-status-down: #f87171;
+  --color-status-down-bg: rgba(239, 68, 68, 0.14);
+  --color-status-healing: #c084fc;
+  --color-status-healing-bg: rgba(168, 85, 247, 0.14);
+  --color-status-failed: #fca5a5;
+  --color-status-failed-bg: rgba(153, 27, 27, 0.42);
+  --color-status-paused: #9ca3af;
+  --color-status-paused-bg: rgba(107, 114, 128, 0.2);
+
+  /* Typography */
+  --font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Spacing scale (8px base) */
+  --spacing-0: 0px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-7: 32px;
+  --spacing-8: 40px;
+  --spacing-9: 48px;
+  --spacing-10: 56px;
+
+  /* Radius scale (2px base) */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-base: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
+
+  /* Border width */
+  --border-width-none: 0px;
+  --border-width-xs: 1px;
+  --border-width-sm: 2px;
+  --border-width-md: 3px;
+  --border-width-lg: 4px;
+  --border-width-xl: 5px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 14px 28px -5px rgba(0, 0, 0, 0.15);
+
+  /* Misc */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+}

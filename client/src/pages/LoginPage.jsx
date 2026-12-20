@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Activity } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { ErrorBanner } from "../components/ui";
 
 export const LoginPage = () => {
   const { login } = useAuth();
@@ -33,17 +34,19 @@ export const LoginPage = () => {
         <div className="auth-header">
           <div className="brand">
             <span className="brand-icon">
-              <Activity size={18} />
+              <Activity size={20} />
             </span>
-            <span>Lazarus Monitor</span>
+            <span>
+              Lazarus <span className="brand-accent">Monitor</span>
+            </span>
           </div>
-          <h1 className="page-title" style={{ fontSize: "1.35rem" }}>
+          <h1 className="page-title">
             Sign in to your account
           </h1>
           <p className="page-subtitle">Monitor endpoints and track incidents in real time</p>
         </div>
 
-        {error && <div className="alert-error">{error}</div>}
+        <ErrorBanner message={error} />
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -78,8 +81,7 @@ export const LoginPage = () => {
 
           <button
             type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%", marginTop: 8 }}
+            className="btn btn-primary auth-submit"
             disabled={submitting}
           >
             {submitting ? "Signing in..." : "Sign in"}

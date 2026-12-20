@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Card, LoadingSkeleton } from "./ui";
 
 export const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -7,7 +8,9 @@ export const ProtectedRoute = ({ children }) => {
   if (loading) {
     return (
       <div className="auth-page">
-        <p style={{ color: "var(--text-secondary)" }}>Loading session...</p>
+        <Card style={{ width: "100%", maxWidth: 420 }}>
+          <LoadingSkeleton rows={3} height={20} />
+        </Card>
       </div>
     );
   }
@@ -18,4 +21,3 @@ export const ProtectedRoute = ({ children }) => {
 
   return children;
 };
-
