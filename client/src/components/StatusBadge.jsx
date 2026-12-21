@@ -74,6 +74,96 @@ const STATUS_META = {
     className: "badge badge-resolved",
     tooltip: "Incident has recovered and is closed",
     Icon: CheckCircle2
+  },
+  VALID: {
+    label: "Valid",
+    className: "badge badge-up",
+    tooltip: "API key verified against provider",
+    Icon: CheckCircle2
+  },
+  INVALID: {
+    label: "Invalid",
+    className: "badge badge-down",
+    tooltip: "API key failed provider verification",
+    Icon: XCircle
+  },
+  UNCHECKED: {
+    label: "Unchecked",
+    className: "badge badge-pending",
+    tooltip: "API key has not been verified yet",
+    Icon: Clock
+  },
+  LIVE: {
+    label: "Live",
+    className: "badge badge-up",
+    tooltip: "Deploy is live and serving traffic",
+    Icon: CheckCircle2
+  },
+  CREATED: {
+    label: "Created",
+    className: "badge badge-cold-start",
+    tooltip: "Deploy has been created",
+    Icon: Clock
+  },
+  QUEUED: {
+    label: "Queued",
+    className: "badge badge-cold-start",
+    tooltip: "Deploy is queued for build",
+    Icon: Clock
+  },
+  BUILD_IN_PROGRESS: {
+    label: "Building",
+    className: "badge badge-healing",
+    tooltip: "Render is building this deploy",
+    Icon: RefreshCw
+  },
+  UPDATE_IN_PROGRESS: {
+    label: "Updating",
+    className: "badge badge-healing",
+    tooltip: "Render is rolling out this deploy",
+    Icon: RefreshCw
+  },
+  PRE_DEPLOY_IN_PROGRESS: {
+    label: "Pre-deploy",
+    className: "badge badge-healing",
+    tooltip: "Pre-deploy command is running",
+    Icon: RefreshCw
+  },
+  BUILD_FAILED: {
+    label: "Build failed",
+    className: "badge badge-down",
+    tooltip: "Build failed during deployment",
+    Icon: XCircle
+  },
+  UPDATE_FAILED: {
+    label: "Update failed",
+    className: "badge badge-down",
+    tooltip: "Service update failed",
+    Icon: XCircle
+  },
+  PRE_DEPLOY_FAILED: {
+    label: "Pre-deploy failed",
+    className: "badge badge-down",
+    tooltip: "Pre-deploy command failed",
+    Icon: XCircle
+  },
+  CANCELED: {
+    label: "Canceled",
+    className: "badge badge-paused",
+    tooltip: "Deploy was canceled",
+    Icon: PauseCircle
+  },
+  DEACTIVATED: {
+    label: "Deactivated",
+    className: "badge badge-paused",
+    tooltip: "Deploy was deactivated",
+    Icon: PauseCircle
+  },
+  SUSPENDED: {
+    label: "Suspended",
+    className: "badge badge-needs-attention",
+    tooltip: "Render service is currently suspended",
+    Icon: PauseCircle
   }
 };
 

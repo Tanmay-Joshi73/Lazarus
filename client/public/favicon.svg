@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Lazarus</title>
+  <defs>
+    <linearGradient id="lz-tile" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a1a1a"/>
+      <stop offset="1" stop-color="#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="lz-pulse" x1="14" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#lz-tile)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#2e2e2e"/>
+  <!-- An "L" whose baseline becomes a heartbeat: stem, flatline, spike, recovery -->
+  <path d="M15.5 14 V43 H24.5 L29 27 L35 50 L39 43 H40.5"
+        stroke="url(#lz-pulse)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="48" cy="43" r="3.8" fill="#22d3ee"/>
+</svg>

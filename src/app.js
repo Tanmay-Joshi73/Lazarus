@@ -7,6 +7,8 @@ const authRoutes = require("./routes/auth.routes");
 const monitorRoutes = require("./routes/monitor.routes");
 const incidentRoutes = require("./routes/incident.routes");
 const issueRoutes = require("./routes/issue.routes");
+const integrationRoutes = require("./routes/integration.routes");
+const deployRoutes = require("./routes/deploy.routes");
 
 const app = express();
 
@@ -56,6 +58,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/monitors", monitorRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/issues", issueRoutes);
+app.use("/api/integrations", integrationRoutes);
+app.use("/api/deploys", deployRoutes);
 
 // 404 fallback
 app.use((req, res) => {

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Activity } from "lucide-react";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { ErrorBanner } from "../components/ui";
+import { AuthBackground } from "../components/AuthBackground";
 
 export const RegisterPage = () => {
   const { register } = useAuth();
@@ -31,12 +32,11 @@ export const RegisterPage = () => {
 
   return (
     <div className="auth-page">
+      <AuthBackground />
       <div className="auth-card">
         <div className="auth-header">
           <div className="brand">
-            <span className="brand-icon">
-              <Activity size={20} />
-            </span>
+            <Logo size={40} className="brand-logo" />
             <span>
               Lazarus <span className="brand-accent">Monitor</span>
             </span>

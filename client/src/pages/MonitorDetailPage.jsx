@@ -3,10 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   CheckCircle2,
-  Gauge,
+  Clock,
   Hash,
-  Timer,
-  TrendingUp,
+  XCircle,
   Edit2,
   Pause,
   Play,
@@ -67,6 +66,51 @@ const isMonitorStale = (monitor) => {
   const intervalMs = (monitor.interval || 60) * 1000;
   return Date.now() - new Date(monitor.lastCheckedAt).getTime() > 3 * intervalMs;
 };
+
+const hasValue = (v) => v !== null && v !== undefined;
+
+// Ratio of a tail-latency figure to the average, shown as a tinted chip.
+const latencyRatioTag = (value, avg) => {
+  if (!hasValue(value) || !hasValue(avg) || avg <= 0) return {};
+  const ratio = value / avg;
+  const tone =
+    ratio >= 4
+      ? "var(--color-status-down)"
+      : ratio >= 2
+        ? "var(--color-status-needs-attention)"
+        : "var(--color-status-up)";
+  return { tag: `${ratio.toFixed(1)}× avg`, tagTone: tone };
+};
+
+const uptimeTone = (pct) => {
+  if (!hasValue(pct)) return "var(--text-muted)";
+  if (pct < 95) return "var(--color-status-down)";
+  if (pct < 99) return "var(--color-status-needs-attention)";
+  return "var(--color-status-up)";
+};
+
+const AVAILABILITY_LEGEND = [
+  { label: "Ok", color: "#10b981" },
+  { label: "Wrong status", color: "#f59e0b" },
+  { label: "Unreachable", color: "#f43f5e" },
+  { label: "Cold start", color: "#3b82f6" }
+];
+
+const LATENCY_LEGEND = [
+  { label: "Avg", color: "#a855f7" },
+  { label: "Max", color: "#f59e0b" },
+  { label: "Min", color: "#10b981" }
+];
+
+const Legend = ({ items }) => (
+  <div className="legend">
+    {items.map((item) => (
+      <span key={item.label} className="legend-chip" style={{ "--chip": item.color }}>
+        {item.label}
+      </span>
+    ))}
+  </div>
+);
 
 export const MonitorDetailPage = () => {
   const { id } = useParams();
@@ -244,7 +288,7 @@ export const MonitorDetailPage = () => {
 
   if (error && !monitor) {
     return (
-      <div>
+      <div style={{ padding: "20px var(--gutter)" }}>
         <Link to="/" className="btn btn-secondary btn-sm" style={{ marginBottom: 16 }}>
           <ArrowLeft size={14} aria-hidden="true" />
           Back to Monitors
@@ -262,21 +306,17 @@ export const MonitorDetailPage = () => {
   const report = diagnostics?.diagnosticReport || null;
   const hasRenderService = Boolean(monitor.renderServiceId);
 
+  const avg = summary?.averageResponseTime;
+  const uptimePct = summary?.uptimePercentage;
+
   return (
     <div>
-      <div style={{ marginBottom: 16 }}>
-        <Link to="/" className="btn btn-secondary btn-sm">
-          <ArrowLeft size={14} aria-hidden="true" />
-          Back to Monitors
-        </Link>
-      </div>
-
-      {/* 1) Header */}
+      {/* 1) Header — name, endpoint, range and actions */}
       <PageHeader
         title={monitor.name}
         subtitle={
-          <span className="mono" title={formatDateTime(monitor.lastCheckedAt)}>
-            {monitor.method || "GET"} {monitor.url} · Interval: {monitor.interval}s · Last checked:{" "}
+          <span title={formatDateTime(monitor.lastCheckedAt)}>
+            {monitor.method || "GET"} {monitor.url} · every {monitor.interval}s · checked{" "}
             {formatRelativeTime(monitor.lastCheckedAt)}
           </span>
         }
@@ -288,57 +328,123 @@ export const MonitorDetailPage = () => {
         }
         actions={
           <>
+            <label
+              htmlFor="analytics-range-select"
+              style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}
+            >
+              Select analytics time range
+            </label>
+            <select
+              id="analytics-range-select"
+              className="form-select"
+              style={{ width: 150, height: 28, fontSize: "0.78rem" }}
+              value={range}
+              onChange={(e) => setRange(e.target.value)}
+            >
+              {RANGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={handleCheckNow}
               disabled={checkingNow || analyticsLoading}
             >
-              <RefreshCw size={15} aria-hidden="true" />
+              <RefreshCw size={13} aria-hidden="true" />
               Check now
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-sm"
               onClick={handleToggleActive}
               disabled={togglingActive}
             >
               {monitor.isActive === false ? (
                 <>
-                  <Play size={15} aria-hidden="true" />
+                  <Play size={13} aria-hidden="true" />
                   Resume
                 </>
               ) : (
                 <>
-                  <Pause size={15} aria-hidden="true" />
+                  <Pause size={13} aria-hidden="true" />
                   Pause
                 </>
               )}
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => setEditOpen(true)}>
-              <Edit2 size={15} aria-hidden="true" />
-              Edit
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setEditOpen(true)}
+              aria-label="Edit monitor"
+              title="Edit monitor"
+            >
+              <Edit2 size={13} aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="btn btn-danger"
+              className="btn btn-danger btn-sm"
               onClick={() => setConfirmDeleteOpen(true)}
+              aria-label="Delete monitor"
+              title="Delete monitor"
             >
-              <Trash2 size={15} aria-hidden="true" />
-              Delete
+              <Trash2 size={13} aria-hidden="true" />
             </button>
           </>
         }
       />
+
+      {range === "custom" && (
+        <div
+          style={{
+            padding: "12px var(--gutter)",
+            borderBottom: "1px solid var(--border)",
+            display: "flex",
+            gap: 12,
+            flexWrap: "wrap",
+            alignItems: "end"
+          }}
+        >
+          <div>
+            <label className="form-label" htmlFor="custom-from">
+              From
+            </label>
+            <input
+              id="custom-from"
+              type="datetime-local"
+              className="form-input"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="form-label" htmlFor="custom-to">
+              To
+            </label>
+            <input
+              id="custom-to"
+              type="datetime-local"
+              className="form-input"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+            />
+          </div>
+          <button type="button" className="btn btn-primary" onClick={loadAnalytics}>
+            Apply range
+          </button>
+        </div>
+      )}
 
       {monitor.isActive === false && (
         <div
           className="alert-error"
           role="status"
           style={{
-            borderColor: "rgba(245, 158, 11, 0.35)",
-            background: "rgba(245, 158, 11, 0.12)",
-            color: "var(--color-status-needs-attention)",
+            borderColor: "rgba(245, 158, 11, 0.3)",
+            background: "rgba(245, 158, 11, 0.08)",
+            color: "#fbbf24",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -368,9 +474,9 @@ export const MonitorDetailPage = () => {
           className="alert-error"
           role="status"
           style={{
-            borderColor: "rgba(245, 158, 11, 0.35)",
-            background: "rgba(245, 158, 11, 0.12)",
-            color: "var(--color-status-needs-attention)"
+            borderColor: "rgba(245, 158, 11, 0.3)",
+            background: "rgba(245, 158, 11, 0.08)",
+            color: "#fbbf24"
           }}
         >
           <strong>Stale:</strong> This monitor has not been checked for more than 3x its{" "}
@@ -381,11 +487,223 @@ export const MonitorDetailPage = () => {
       <ErrorBanner message={error} />
       <ErrorBanner message={analyticsError} />
 
-      {/* 2) Diagnostics card (leading with "What should I do?") */}
+      {/* 2) Availability metrics */}
+      <div className="stats-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+        <StatCard
+          label="Uptime"
+          value={hasValue(uptimePct) ? `${uptimePct}%` : "—"}
+          icon={CheckCircle2}
+          tone={uptimeTone(uptimePct)}
+        />
+        <StatCard
+          label="Fails"
+          value={summary?.failedChecks ?? 0}
+          icon={XCircle}
+          tone="var(--color-status-down)"
+        />
+        <StatCard
+          label="Downtime"
+          value={formatDuration(summary?.totalDowntime ?? 0)}
+          icon={Clock}
+          tone="var(--color-status-needs-attention)"
+        />
+        <StatCard label="Total checks" value={summary?.totalChecks ?? 0} icon={Hash} tone="#a1a1a1" />
+      </div>
+
+      {/* 3) Latency percentiles */}
+      <div className="stats-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+        <StatCard label="Min" value={summary?.minimumResponseTime ?? "—"} unit="ms" />
+        <StatCard label="Avg" value={avg ?? "—"} unit="ms" />
+        <StatCard
+          label="P95"
+          value={summary?.p95ResponseTime ?? "—"}
+          unit="ms"
+          {...latencyRatioTag(summary?.p95ResponseTime, avg)}
+        />
+        <StatCard
+          label="P99"
+          value={summary?.p99ResponseTime ?? "—"}
+          unit="ms"
+          {...latencyRatioTag(summary?.p99ResponseTime, avg)}
+        />
+        <StatCard
+          label="Max"
+          value={summary?.maximumResponseTime ?? "—"}
+          unit="ms"
+          {...latencyRatioTag(summary?.maximumResponseTime, avg)}
+        />
+      </div>
+
+      {/* 4) Uptime bars | latency over time */}
+      <div className="section-split">
+        <Card>
+          <CardHeader
+            title="Uptime"
+            subtitle={`Last ${availabilityData.length} checks · click a bar to inspect`}
+            action={<Legend items={AVAILABILITY_LEGEND} />}
+          />
+          <AvailabilityTimeline
+            timeline={availabilityData}
+            loading={analyticsLoading}
+            onSelectProbe={setInspectedProbe}
+          />
+        </Card>
+        <Card>
+          <CardHeader
+            title="Latency"
+            subtitle="Response time over the range · click a point to inspect"
+            action={<Legend items={LATENCY_LEGEND} />}
+          />
+          <ResponseTimeChart
+            points={responseTimeData}
+            incidents={incidentAnalytics.incidents || []}
+            loading={analyticsLoading}
+            error={analyticsError}
+            onPointClick={handleGraphPointClick}
+          />
+        </Card>
+      </div>
+
+      {/* 5) Incidents timeline */}
+      <Card>
+        <CardHeader
+          title="Timeline"
+          subtitle={`${incidentAnalytics.summary?.totalIncidents ?? 0} incidents · ${formatDuration(
+            incidentAnalytics.summary?.totalDowntime ?? 0
+          )} total downtime`}
+        />
+
+        {analyticsLoading ? (
+          <LoadingSkeleton rows={3} height={22} />
+        ) : (incidentAnalytics.incidents || []).length === 0 ? (
+          <EmptyState
+            icon={CheckCircle2}
+            title="No incidents in this range"
+            description="This monitor has not recorded any downtime incidents in the selected window."
+          />
+        ) : (
+          <DataTable
+            columns={INCIDENT_COLUMNS}
+            rows={incidentAnalytics.incidents}
+            renderRow={(inc) => {
+              const category = inc.failureCategory || monitor.currentFailureCategory;
+              const code = inc.failureCode || monitor.currentFailureCode || "UNKNOWN";
+
+              const liveDuration =
+                inc.status === "OPEN" && inc.startedAt
+                  ? Math.max(0, nowTick - new Date(inc.startedAt).getTime())
+                  : inc.duration;
+
+              return (
+                <>
+                  <td>
+                    <StatusBadge status={inc.status} />
+                  </td>
+                  <td>
+                    {category ? (
+                      <span className="kv-tag">
+                        <span className="kv-key">{category}</span>
+                        <span className="kv-val">{code}</span>
+                      </span>
+                    ) : (
+                      <span className="badge badge-muted">Unclassified</span>
+                    )}
+                  </td>
+                  <td>
+                    <Link
+                      to={`/incidents/${inc.id}`}
+                      style={{ fontWeight: 500, textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: "#525252" }}
+                    >
+                      {inc.cause}
+                    </Link>
+                  </td>
+                  <td className="mono" style={{ color: "var(--text-secondary)" }}>
+                    {formatDateTime(inc.startedAt)}
+                  </td>
+                  <td className="mono" style={{ color: "var(--text-secondary)" }}>
+                    {inc.resolvedAt ? formatDateTime(inc.resolvedAt) : "Ongoing"}
+                  </td>
+                  <td className="mono">{formatDuration(liveDuration)}</td>
+                </>
+              );
+            }}
+          />
+        )}
+      </Card>
+
+      {/* 6) Distribution | recovery */}
+      <div className="section-split">
+        <Card>
+          <CardHeader
+            title="Latency distribution"
+            subtitle={`${distributionData.totalMeasured || 0} measured checks`}
+          />
+          <LatencyDistributionChart
+            distribution={distributionData.distribution}
+            totalMeasured={distributionData.totalMeasured}
+            loading={analyticsLoading}
+          />
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Auto-healing & recovery"
+            subtitle="Automated remediation for persistent origin failures"
+            action={
+              <span className="badge badge-muted">
+                <ShieldAlert size={12} aria-hidden="true" />
+                Attempt 1 of 3 · cooldown 8m
+              </span>
+            }
+          />
+          <div
+            style={{
+              padding: "8px var(--gutter) 22px",
+              display: "flex",
+              alignItems: "end",
+              justifyContent: "space-between",
+              gap: 16,
+              flexWrap: "wrap"
+            }}
+          >
+            <div style={{ minWidth: 220, flex: 1 }}>
+              <label className="form-label" htmlFor="recovery-strategy-select">
+                Recovery strategy
+              </label>
+              <select
+                id="recovery-strategy-select"
+                className="form-select"
+                value={recoveryStrategy}
+                onChange={(e) => setRecoveryStrategy(e.target.value)}
+              >
+                <option value="AUTO_HEAL">Auto-heal (restart service)</option>
+                <option value="DRY_RUN">Dry-run (log only)</option>
+                <option value="MANUAL">Manual (notify only)</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!hasRenderService}
+              title={
+                hasRenderService
+                  ? "Trigger immediate recovery action"
+                  : "Disabled: no Render service is linked to this monitor"
+              }
+            >
+              <Zap size={14} aria-hidden="true" />
+              Heal now
+            </button>
+          </div>
+        </Card>
+      </div>
+
+      {/* 7) Diagnostics */}
       {report && (
         <Card style={{ marginBottom: 24 }}>
           <CardHeader
-            title="Intelligent Diagnostics"
+            title="Diagnostics"
             subtitle={`${report.category} / ${report.code}`}
             action={
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -407,7 +725,7 @@ export const MonitorDetailPage = () => {
             }
           />
 
-          <div style={{ padding: "18px 20px", display: "grid", gap: 18 }}>
+          <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 18 }}>
             <div
               style={{
                 background: "var(--bg-input)",
@@ -479,302 +797,6 @@ export const MonitorDetailPage = () => {
           </div>
         </Card>
       )}
-
-      {/* 3) Recovery panel (UI placeholder, no logic) */}
-      <Card style={{ marginBottom: 24 }}>
-        <CardHeader
-          title="Auto-Healing & Recovery"
-          subtitle="Configure automated remediation for persistent origin failures"
-          action={
-            <span className="badge badge-muted">
-              <ShieldAlert size={12} aria-hidden="true" />
-              Attempt 1 of 3, cooldown 8 min
-            </span>
-          }
-        />
-        <div
-          style={{
-            padding: "16px 20px",
-            display: "flex",
-            alignItems: "end",
-            justifyContent: "space-between",
-            gap: 16,
-            flexWrap: "wrap"
-          }}
-        >
-          <div style={{ minWidth: 220 }}>
-            <label className="form-label" htmlFor="recovery-strategy-select">
-              Recovery Strategy
-            </label>
-            <select
-              id="recovery-strategy-select"
-              className="form-select"
-              value={recoveryStrategy}
-              onChange={(e) => setRecoveryStrategy(e.target.value)}
-            >
-              <option value="AUTO_HEAL">Auto-heal (restart service)</option>
-              <option value="DRY_RUN">Dry-run (log only)</option>
-              <option value="MANUAL">Manual (notify only)</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!hasRenderService}
-            title={
-              hasRenderService
-                ? "Trigger immediate recovery action"
-                : "Disabled: no Render service is linked to this monitor"
-            }
-          >
-            <Zap size={15} aria-hidden="true" />
-            Heal now
-          </button>
-        </div>
-      </Card>
-
-      {/* 4) Metric cards with warning tone when value is bad */}
-      <div
-        className="stats-grid"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))" }}
-      >
-        <StatCard
-          label="Avg Response"
-          icon={Timer}
-          value={
-            summary?.averageResponseTime !== null && summary?.averageResponseTime !== undefined
-              ? `${summary.averageResponseTime} ms`
-              : "—"
-          }
-          color={
-            summary?.averageResponseTime >= 1000
-              ? "var(--color-status-needs-attention)"
-              : undefined
-          }
-        />
-        <StatCard
-          label="P95 Latency"
-          icon={Gauge}
-          value={
-            summary?.p95ResponseTime !== null && summary?.p95ResponseTime !== undefined
-              ? `${summary.p95ResponseTime} ms`
-              : "—"
-          }
-          color={
-            summary?.p95ResponseTime >= 1500 ? "var(--color-status-needs-attention)" : undefined
-          }
-        />
-        <StatCard
-          label="P99 Latency"
-          icon={Gauge}
-          value={
-            summary?.p99ResponseTime !== null && summary?.p99ResponseTime !== undefined
-              ? `${summary.p99ResponseTime} ms`
-              : "—"
-          }
-          color={summary?.p99ResponseTime >= 2000 ? "var(--color-status-down)" : undefined}
-        />
-        <StatCard
-          label="Max Response"
-          icon={TrendingUp}
-          value={
-            summary?.maximumResponseTime !== null && summary?.maximumResponseTime !== undefined
-              ? `${summary.maximumResponseTime} ms`
-              : "—"
-          }
-          color={
-            summary?.maximumResponseTime >= 3000 ? "var(--color-status-down)" : undefined
-          }
-        />
-        <StatCard
-          label="Uptime"
-          icon={CheckCircle2}
-          tone="var(--color-status-up)"
-          value={
-            summary?.uptimePercentage !== null && summary?.uptimePercentage !== undefined
-              ? `${summary.uptimePercentage}%`
-              : "—"
-          }
-          color={
-            summary?.uptimePercentage === null || summary?.uptimePercentage === undefined
-              ? undefined
-              : summary.uptimePercentage < 95
-                ? "var(--color-status-down)"
-                : summary.uptimePercentage < 99
-                  ? "var(--color-status-needs-attention)"
-                  : "var(--color-status-up)"
-          }
-        />
-        <StatCard label="Total Checks" value={summary?.totalChecks ?? 0} icon={Hash} />
-      </div>
-
-      {/* 5) Response time chart with legend, time range selector, tooltip, incident lines */}
-      <Card style={{ marginBottom: 24 }}>
-        <CardHeader
-          title="Response Time Over Time (ms)"
-          subtitle="Click a data point to inspect the closest probe check"
-          action={
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <label
-                htmlFor="analytics-range-select"
-                style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}
-              >
-                Select analytics time range
-              </label>
-              <select
-                id="analytics-range-select"
-                className="form-select"
-                style={{ width: 165, paddingTop: 7, paddingBottom: 7 }}
-                value={range}
-                onChange={(e) => setRange(e.target.value)}
-              >
-                {RANGE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          }
-        />
-
-        {range === "custom" && (
-          <div
-            style={{
-              padding: "12px 20px",
-              borderBottom: "1px solid var(--border)",
-              display: "flex",
-              gap: 12,
-              flexWrap: "wrap",
-              alignItems: "end"
-            }}
-          >
-            <div>
-              <label className="form-label" htmlFor="custom-from">
-                From
-              </label>
-              <input
-                id="custom-from"
-                type="datetime-local"
-                className="form-input"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="custom-to">
-                To
-              </label>
-              <input
-                id="custom-to"
-                type="datetime-local"
-                className="form-input"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-              />
-            </div>
-            <button type="button" className="btn btn-primary" onClick={loadAnalytics}>
-              Apply Range
-            </button>
-          </div>
-        )}
-
-        <ResponseTimeChart
-          points={responseTimeData}
-          incidents={incidentAnalytics.incidents || []}
-          loading={analyticsLoading}
-          error={analyticsError}
-          onPointClick={handleGraphPointClick}
-        />
-      </Card>
-
-      {/* 6) Availability timeline */}
-      <Card style={{ marginBottom: 24 }}>
-        <CardHeader
-          title="Availability Timeline"
-          subtitle={`Last ${availabilityData.length} checks in range — click any bar to inspect`}
-        />
-        <AvailabilityTimeline
-          timeline={availabilityData}
-          loading={analyticsLoading}
-          onSelectProbe={setInspectedProbe}
-        />
-      </Card>
-
-      {/* 7) Latency distribution chart (compact) */}
-      <Card style={{ marginBottom: 24 }}>
-        <CardHeader
-          title="Latency Distribution"
-          subtitle={`${distributionData.totalMeasured || 0} measured checks`}
-        />
-        <LatencyDistributionChart
-          distribution={distributionData.distribution}
-          totalMeasured={distributionData.totalMeasured}
-          loading={analyticsLoading}
-        />
-      </Card>
-
-      {/* 8) Incident table with Classification, link to incident detail, and live duration */}
-      <Card>
-        <CardHeader
-          title="Incidents"
-          subtitle={`Total: ${incidentAnalytics.summary?.totalIncidents ?? 0} · Total Downtime: ${formatDuration(
-            incidentAnalytics.summary?.totalDowntime ?? 0
-          )}`}
-        />
-
-        {analyticsLoading ? (
-          <LoadingSkeleton rows={3} height={22} />
-        ) : (incidentAnalytics.incidents || []).length === 0 ? (
-          <EmptyState
-            icon={CheckCircle2}
-            title="No incidents in this range"
-            description="This monitor has not recorded any downtime incidents in the selected window."
-          />
-        ) : (
-          <DataTable
-            columns={INCIDENT_COLUMNS}
-            rows={incidentAnalytics.incidents}
-            renderRow={(inc) => {
-              const classificationLabel = inc.failureCategory
-                ? `${inc.failureCategory} / ${inc.failureCode || "UNKNOWN"}`
-                : monitor.currentFailureCategory
-                  ? `${monitor.currentFailureCategory} / ${monitor.currentFailureCode || "UNKNOWN"}`
-                  : "Unclassified";
-
-              const liveDuration =
-                inc.status === "OPEN" && inc.startedAt
-                  ? Math.max(0, nowTick - new Date(inc.startedAt).getTime())
-                  : inc.duration;
-
-              return (
-                <>
-                  <td>
-                    <StatusBadge status={inc.status} />
-                  </td>
-                  <td className="mono">{classificationLabel}</td>
-                  <td>
-                    <Link
-                      to={`/incidents/${inc.id}`}
-                      style={{ fontWeight: 500, textDecoration: "underline", textUnderlineOffset: 3 }}
-                    >
-                      {inc.cause}
-                    </Link>
-                  </td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
-                    {formatDateTime(inc.startedAt)}
-                  </td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
-                    {inc.resolvedAt ? formatDateTime(inc.resolvedAt) : "Ongoing"}
-                  </td>
-                  <td className="mono">{formatDuration(liveDuration)}</td>
-                </>
-              );
-            }}
-          />
-        )}
-      </Card>
 
       <MonitorModal
         isOpen={editOpen}

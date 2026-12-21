@@ -5,14 +5,14 @@ const { connectDatabase, disconnectDatabase } = require("./src/config/database")
 const { startScheduler, stopScheduler } = require("./src/scheduler/monitor.scheduler");
 const { seedIssueDefinitions } = require("./src/services/issueDefinition.service");
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 const startServer = async () => {
     try {
         await connectDatabase();
         await seedIssueDefinitions();
 
-        const server = app.listen(PORT,'0.0.0.0',() => {
+        const server = app.listen(PORT, '0.0.0.0', () => {
             console.log(`
     ==================================
        LAZARUS MONITORING SERVER

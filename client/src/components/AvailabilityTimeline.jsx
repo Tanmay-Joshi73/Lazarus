@@ -3,7 +3,7 @@ import { EmptyState, LoadingSkeleton } from "./ui";
 const OUTCOME_COLORS = {
   success: "#10b981",
   wrong_status: "#f59e0b",
-  unreachable: "#ef4444",
+  unreachable: "#f43f5e",
   cold_start: "#3b82f6"
 };
 
@@ -30,14 +30,15 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
   }
 
   return (
-    <div style={{ padding: "16px 20px" }}>
+    <div style={{ padding: "8px var(--gutter) 20px" }}>
       <div
         style={{
           display: "flex",
-          gap: 3,
+          gap: 2,
           alignItems: "stretch",
-          height: 36,
-          width: "100%"
+          height: 150,
+          width: "100%",
+          overflow: "hidden"
         }}
       >
         {timeline.map((item) => {
@@ -59,21 +60,21 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
               aria-label={titleLines.join(", ")}
               onClick={() => onSelectProbe && onSelectProbe(item)}
               style={{
-                flex: 1,
-                minWidth: 4,
+                flex: "1 1 0",
+                minWidth: 0,
                 background: bg,
                 border: "none",
-                borderRadius: 3,
-                opacity: 0.9,
+                borderRadius: 1,
+                padding: 0,
+                opacity: 0.85,
                 transition: "transform 0.1s ease, opacity 0.1s ease"
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.opacity = "1";
-                e.currentTarget.style.transform = "scaleY(1.1)";
+                
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.opacity = "0.9";
-                e.currentTarget.style.transform = "scaleY(1)";
+                e.currentTarget.style.opacity = "0.85";
               }}
             />
           );
@@ -88,25 +89,12 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
           flexWrap: "wrap",
           gap: 12,
           marginTop: 12,
-          fontSize: "0.78rem",
-          color: "var(--text-secondary)"
+          fontFamily: "var(--font-mono)",
+          fontSize: "0.7rem",
+          color: "var(--text-muted)"
         }}
       >
         <span>{new Date(timeline[0].timestamp).toLocaleString()}</span>
-        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <span className="dot" style={{ background: OUTCOME_COLORS.success }} /> Success
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <span className="dot" style={{ background: OUTCOME_COLORS.wrong_status }} /> Wrong status
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <span className="dot" style={{ background: OUTCOME_COLORS.unreachable }} /> Unreachable
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <span className="dot" style={{ background: OUTCOME_COLORS.cold_start }} /> Cold start
-          </span>
-        </div>
         <span>{new Date(timeline[timeline.length - 1].timestamp).toLocaleString()}</span>
       </div>
     </div>

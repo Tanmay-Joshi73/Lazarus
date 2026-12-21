@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowDownCircle,
@@ -91,6 +91,16 @@ export const DashboardPage = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMonitor, setEditingMonitor] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Sidebar "+" links to /?new=1 to open the create dialog from anywhere.
+  useEffect(() => {
+    if (searchParams.get("new") === "1") {
+      setEditingMonitor(null);
+      setModalOpen(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const loadMonitors = useCallback(async () => {
     setLoading(true);
@@ -224,32 +234,26 @@ export const DashboardPage = () => {
         }
       />
 
-      <div
-        className="stats-grid"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))" }}
-      >
-        <StatCard label="Total" value={stats.total} icon={Radio} tone="#8b84ff" />
-        <StatCard label="Up" value={stats.up} color="var(--color-status-up)" icon={CheckCircle2} />
+      <div className="stats-grid">
+        <StatCard label="Total monitors" value={stats.total} icon={Radio} tone="#3b82f6" />
+        <StatCard label="Operational" value={stats.up} icon={CheckCircle2} tone="var(--color-status-up)" />
         <StatCard
           label="Needs attention"
+          value={stats.needsAttention}
           icon={AlertTriangle}
           tone="var(--color-status-needs-attention)"
-          value={stats.needsAttention}
-          color={stats.needsAttention > 0 ? "var(--color-status-needs-attention)" : undefined}
         />
         <StatCard
           label="Down"
+          value={stats.down}
           icon={ArrowDownCircle}
           tone="var(--color-status-down)"
-          value={stats.down}
-          color={stats.down > 0 ? "var(--color-status-down)" : undefined}
         />
         <StatCard
           label="Open incidents"
+          value={stats.openIncidents}
           icon={Siren}
           tone="var(--color-status-down)"
-          value={stats.openIncidents}
-          color={stats.openIncidents > 0 ? "var(--color-status-down)" : undefined}
         />
       </div>
 
@@ -264,7 +268,8 @@ export const DashboardPage = () => {
 
       <Card>
         <CardHeader
-          title="Configured Endpoints"
+          title="Endpoints"
+          
           subtitle={`${filteredMonitors.length} of ${monitors.length} shown`}
           action={
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -290,7 +295,7 @@ export const DashboardPage = () => {
                   id="monitor-search"
                   type="search"
                   className="form-input"
-                  style={{ paddingLeft: 30, width: 220, paddingTop: 7, paddingBottom: 7 }}
+                  style={{ paddingLeft: 30, width: 220 }}
                   placeholder="Search name or URL..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -307,7 +312,7 @@ export const DashboardPage = () => {
                 <select
                   id="monitor-status-filter"
                   className="form-select"
-                  style={{ width: 165, paddingTop: 7, paddingBottom: 7 }}
+                  style={{ width: 165 }}
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >

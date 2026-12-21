@@ -10,6 +10,8 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { MonitorDetailPage } from "./pages/MonitorDetailPage";
 import { IncidentsPage } from "./pages/IncidentsPage";
 import { IncidentDetailPage } from "./pages/IncidentDetailPage";
+import { DeploysPage } from "./pages/DeploysPage";
+import { ServiceDeploysPage } from "./pages/ServiceDeploysPage";
 import { IntegrationsPage } from "./pages/IntegrationsPage";
 import { ActivityPage } from "./pages/ActivityPage";
 
@@ -34,6 +36,9 @@ export const App = () => {
                 <Route path="/monitors/:id" element={<MonitorDetailPage />} />
                 <Route path="/incidents" element={<IncidentsPage />} />
                 <Route path="/incidents/:incidentId" element={<IncidentDetailPage />} />
+                <Route path="/deploys" element={<DeploysPage />} />
+                <Route path="/deploys/:serviceId" element={<ServiceDeploysPage />} />
+                <Route path="/deploys/:serviceId/:deployId" element={<ServiceDeploysPage />} />
                 <Route path="/integrations" element={<IntegrationsPage />} />
                 <Route path="/activity" element={<ActivityPage />} />
               </Route>

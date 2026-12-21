@@ -194,20 +194,13 @@ export const IncidentDetailPage = () => {
         }
       />
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-          gap: 20,
-          alignItems: "start"
-        }}
-      >
+      <div className="section-split section-split-wide">
         {/* Main left column */}
-        <div style={{ display: "grid", gap: 20, gridColumn: "span 1" }}>
+        <div>
           {/* Summary card */}
           <Card>
             <CardHeader title="Incident Summary" subtitle={classification} />
-            <div style={{ padding: "18px 20px", display: "grid", gap: 14 }}>
+            <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 14 }}>
               <div>
                 <div className="stat-label" style={{ marginBottom: 4 }}>
                   Cause
@@ -237,7 +230,7 @@ export const IncidentDetailPage = () => {
               title="Event Timeline"
               subtitle={`${timelineEvents.length} recorded event(s)`}
             />
-            <div style={{ padding: "18px 20px" }}>
+            <div style={{ padding: "4px var(--gutter) 22px" }}>
               <ol
                 style={{
                   listStyle: "none",
@@ -290,7 +283,7 @@ export const IncidentDetailPage = () => {
           {/* Notes (UI-only with TODO) */}
           <Card>
             <CardHeader title="Notes" subtitle="Operator investigation notes (UI only)" />
-            <div style={{ padding: "16px 20px" }}>
+            <div style={{ padding: "4px var(--gutter) 22px" }}>
               {/* TODO: Persist operator notes to backend incident endpoint when available */}
               <label htmlFor="incident-notes" className="form-label">
                 Investigation Notes
@@ -311,7 +304,7 @@ export const IncidentDetailPage = () => {
         {/* Right-hand monitor details card */}
         <Card>
           <CardHeader title="Monitor Details" />
-          <div style={{ padding: "18px 20px", display: "grid", gap: 14 }}>
+          <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 14 }}>
             <div>
               <div className="stat-label" style={{ marginBottom: 4 }}>
                 Monitor Name
