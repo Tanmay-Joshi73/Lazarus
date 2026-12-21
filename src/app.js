@@ -87,6 +87,13 @@ app.get("/", (req, res) => {
     });
 });
 
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        application: "Lazarus",
+        status: "UP"
+    });
+});
+
 // Existing probe routes (preserved)
 app.use("/api/ping", pingRoutes);
 app.use("/api/monitor", legacyMonitorRoutes);
