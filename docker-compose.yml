@@ -10,7 +10,8 @@ services:
     restart: unless-stopped
 
     ports:
-      - "5000:5000"
+    # here using localhost since we are using nginx on civo
+      - "127.0.0.1:5000:5000"  
 
     env_file:
       - .env
@@ -18,6 +19,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5000
+      FRONTEND_URL: ${FRONTEND_URL:-https://lazarus-pq2zk8ob7-tanmay-joshis-projects.vercel.app}
 
     init: true
 

@@ -5,7 +5,7 @@ const { connectDatabase, disconnectDatabase } = require("./src/config/database")
 const { startScheduler, stopScheduler } = require("./src/scheduler/monitor.scheduler");
 const { seedIssueDefinitions } = require("./src/services/issueDefinition.service");
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
     try {

@@ -13,19 +13,41 @@ const deployRoutes = require("./routes/deploy.routes");
 
 const app = express();
 
+const normalizeOrigin = (value) => value.trim().replace(/\/+$/, "");
+
 const DEFAULT_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173"
 ];
 
-const configuredOrigins = (process.env.CORS_ORIGINS || "")
+const configuredOrigins = [
+    process.env.FRONTEND_URL || "",
+    process.env.CORS_ORIGINS || ""
+]
+    .join(",")
     .split(",")
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
 
 const allowedOrigins = Array.from(
     new Set([...DEFAULT_ALLOWED_ORIGINS, ...configuredOrigins])
 );
+
+const corsOptions = {
+    origin(origin, callback) {
+        if (!origin) {
+            return callback(null, true);
+        }
+        if (allowedOrigins.includes(normalizeOrigin(origin))) {
+            return callback(null, true);
+        }
+        return callback(null, false);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    optionsSuccessStatus: 204
+};
 
 const SENSITIVE_QUERY_PARAM = /(token|key|secret|password|auth|jwt|credential)/i;
 
@@ -51,17 +73,8 @@ morgan.token("url", (req) => {
 const morganFormat = process.env.NODE_ENV === "production" ? "combined" : "dev";
 
 // Middleware
-app.use(
-    cors({
-        origin(origin, callback) {
-            if (!origin || allowedOrigins.includes(origin)) {
-                return callback(null, true);
-            }
-            return callback(new Error("Origin not allowed by CORS"));
-        },
-        credentials: true
-    })
-);
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 app.use(morgan(morganFormat));
 app.use(express.json());
 
