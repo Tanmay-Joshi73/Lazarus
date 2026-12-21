@@ -7,6 +7,10 @@ const {
 const monitorService = require("../services/monitor.service");
 const { detectMonitorProvider } = require("../utils/providerDetector.utils");
 const { validateRenderServiceOwnership } = require("../services/renderOwnership.service");
+const {
+    evaluateAndPrepareAutoHealing,
+    declineSuspendedServiceConfirmation
+} = require("../services/autoHealing.service");
 const { RequestValidationError } = require("../../utls/request.validator");
 const { AppError } = require("../utils/errors");
 
@@ -124,7 +128,9 @@ const createMonitor = async (req, res) => {
             userId: req.user._id,
             data: {
                 ...parsed.data,
-                url: normalizedUrl
+                url: normalizedUrl,
+                autoHealingEnabled: parsed.data.autoHealingEnabled,
+                autoHealingStatusCodes: parsed.data.autoHealingStatusCodes
             }
         });
 
@@ -316,6 +322,44 @@ const validateRenderService = async (req, res) => {
     }
 };
 
+const evaluateAutoHealing = async (req, res) => {
+    try {
+        const httpStatusCode = Number(req.body?.httpStatusCode);
+        const incidentId = req.body?.incidentId ?? null;
+
+        const data = await evaluateAndPrepareAutoHealing({
+            userId: req.user._id,
+            monitorId: req.params.id,
+            httpStatusCode,
+            incidentId
+        });
+
+        return res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Evaluate auto-healing");
+    }
+};
+
+const declineAutoHealingConfirmation = async (req, res) => {
+    try {
+        const data = await declineSuspendedServiceConfirmation({
+            userId: req.user._id,
+            monitorId: req.params.id,
+            deploymentId: req.params.deploymentId
+        });
+
+        return res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Decline auto-healing confirmation");
+    }
+};
+
 module.exports = {
     createMonitor,
     getMonitors,
@@ -324,6 +368,8 @@ module.exports = {
     updateMonitor,
     deleteMonitor,
     detectProvider,
-    validateRenderService
+    validateRenderService,
+    evaluateAutoHealing,
+    declineAutoHealingConfirmation
 };
 

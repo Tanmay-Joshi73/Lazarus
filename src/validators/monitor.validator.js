@@ -4,6 +4,8 @@ const { validateRequestUrl } = require("../../utls/request.validator");
 
 const methodEnum = z.enum(ALLOWED_METHODS);
 
+const ALLOWED_AUTOHEALING_CODES = [401, 404, 406, 410, 429, 500, 503];
+
 const createMonitorSchema = z.object({
     name: z
         .string({ required_error: "Monitor name is required" })
@@ -59,7 +61,22 @@ const createMonitorSchema = z.object({
     autoHealingStatusCodes: z
         .array(z.number().int().min(100).max(599))
         .optional()
-        .default([]),
+        .default([])
+        .refine((codes) => {
+            if (codes.length === 0) return true;
+            // Reject unsupported status codes
+            return codes.every((code) => ALLOWED_AUTOHEALING_CODES.includes(code));
+        })
+        .refine((codes) => {
+            if (codes.length === 0) return true;
+            // Reject string status codes (already handled by z.number, but safety check)
+            return codes.every((code) => typeof code === "number");
+        })
+        .refine((codes) => {
+            if (codes.length === 0) return true;
+            // Remove duplicates
+            return new Set(codes).size === codes.length;
+        }),
     renderServiceId: z.string().trim().optional(),
     integrationKeyId: z.string().trim().optional()
 });

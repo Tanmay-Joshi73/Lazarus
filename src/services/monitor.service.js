@@ -3,6 +3,7 @@ const { Monitor } = require("../models/monitor.model");
 const { Incident } = require("../models/incident.model");
 const { ProbeCheck } = require("../models/probeCheck.model");
 const { IncidentDiagnostic } = require("../models/incidentDiagnostic.model");
+const { Deployment } = require("../models/deployment.model");
 const probeService = require("../../service/monitor.service");
 const { supportsTransactions } = require("../config/database");
 const { AppError } = require("../utils/errors");
@@ -28,6 +29,7 @@ const {
     analyzeAndSaveIncidentDiagnostic,
     getLiveMonitorDiagnostics
 } = require("./diagnosticEngine.service");
+const { evaluateAndPrepareAutoHealing } = require("./autoHealing.service");
 
 const formatProbeFailureCause = (probeResult) => {
     if (probeResult.status !== null && probeResult.status !== undefined) {
@@ -148,6 +150,7 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
                 cause,
                 failureCategory: classification?.category || null,
                 failureCode: classification?.code || null,
+                httpStatusCode: probeResult.status ?? null,
                 startedAt: checkedAt,
                 session
             });
@@ -197,12 +200,33 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
         }
     }
 
+    let autoHealingDecision = null;
+    if (
+        !isUp &&
+        finalMonitor?.autoHealingEnabled &&
+        Number.isInteger(probeResult.status)
+    ) {
+        try {
+            autoHealingDecision = await evaluateAndPrepareAutoHealing({
+                monitor: finalMonitor,
+                httpStatusCode: probeResult.status,
+                now: checkedAt
+            });
+        } catch (err) {
+            autoHealingDecision = {
+                eligible: false,
+                error: err.code || err.message
+            };
+        }
+    }
+
     return {
         monitor: finalMonitor,
         probeCheck: result?.probeCheck || null,
         probeResult,
         classification,
-        adaptive
+        adaptive,
+        autoHealingDecision
     };
 };
 
@@ -218,7 +242,11 @@ const createMonitor = async ({ userId, data }) => {
         isActive: data.isActive,
         currentStatus: "PENDING",
         lastCheckedAt: null,
-        lastResponseTime: null
+        lastResponseTime: null,
+        autoHealingEnabled: data.autoHealingEnabled,
+        autoHealingStatusCodes: data.autoHealingStatusCodes,
+        renderServiceId: data.renderServiceId || null,
+        integrationKeyId: data.integrationKeyId || null
     });
 
     const { monitor: updatedMonitor, probeResult } = await executeProbeForMonitor(monitor);
@@ -336,6 +364,8 @@ const getMonitorDetails = async ({ userId, monitorId, page = 1, limit = 20 }) =>
         retryStrategy: monitor.retryStrategy || "NORMAL",
         autoPauseEnabled: monitor.autoPauseEnabled ?? true,
         autoPauseThreshold: monitor.autoPauseThreshold ?? 6,
+        autoHealingEnabled: monitor.autoHealingEnabled ?? false,
+        autoHealingStatusCodes: monitor.autoHealingStatusCodes || [],
         createdAt: monitor.createdAt,
         updatedAt: monitor.updatedAt,
         incidents: {
@@ -378,7 +408,9 @@ const updateMonitor = async ({ userId, monitorId, updates }) => {
         "expectedStatusCodes",
         "isActive",
         "autoPauseEnabled",
-        "autoPauseThreshold"
+        "autoPauseThreshold",
+        "autoHealingEnabled",
+        "autoHealingStatusCodes"
     ];
 
     for (const field of updatableFields) {
@@ -407,31 +439,32 @@ const deleteMonitor = async ({ userId, monitorId }) => {
     }
 
     const deletedMonitor = await runWithOptionalTransaction(async (session) => {
-        const monitor = await Monitor.findOneAndDelete(
+        const sessionOpt = session ? { session } : undefined;
+
+        // Verify ownership before removing dependent records so unauthorized
+        // callers never trigger cascade deletions and non-transactional failures
+        // abort before the Monitor document itself is removed.
+        const existingMonitor = await Monitor.findOne(
             { _id: monitorId, userId },
-            session ? { session } : undefined
+            "_id",
+            sessionOpt
         );
 
-        if (!monitor) {
+        if (!existingMonitor) {
             return null;
         }
 
         await Promise.all([
-            Incident.deleteMany(
-                { monitorId: monitor._id },
-                session ? { session } : undefined
-            ),
-            ProbeCheck.deleteMany(
-                { monitorId: monitor._id },
-                session ? { session } : undefined
-            ),
-            IncidentDiagnostic.deleteMany(
-                { monitorId: monitor._id },
-                session ? { session } : undefined
-            )
+            Incident.deleteMany({ monitorId: existingMonitor._id }, sessionOpt),
+            ProbeCheck.deleteMany({ monitorId: existingMonitor._id }, sessionOpt),
+            IncidentDiagnostic.deleteMany({ monitorId: existingMonitor._id }, sessionOpt),
+            Deployment.deleteMany({ monitorId: existingMonitor._id }, sessionOpt)
         ]);
 
-        return monitor;
+        return Monitor.findOneAndDelete(
+            { _id: existingMonitor._id, userId },
+            sessionOpt
+        );
     });
 
     if (!deletedMonitor) {
@@ -475,6 +508,8 @@ const getMonitorDiagnostics = async ({ userId, monitorId }) => {
         retryStrategy: monitor.retryStrategy || "NORMAL",
         autoPauseEnabled: monitor.autoPauseEnabled ?? true,
         autoPauseThreshold: monitor.autoPauseThreshold ?? 6,
+        autoHealingEnabled: monitor.autoHealingEnabled ?? false,
+        autoHealingStatusCodes: monitor.autoHealingStatusCodes || [],
         lastCheckedAt: monitor.lastCheckedAt,
         lastResponseTime: monitor.lastResponseTime,
         diagnosticReport: liveDiagnostics.report,

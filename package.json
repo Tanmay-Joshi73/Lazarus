@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-  "test": "node --test tests/integration.test.js tests/probeChecks_incidents.test.js tests/scheduler.test.js tests/failureClassifier_adaptive.test.js tests/analytics.test.js tests/diagnosticEngine.test.js tests/integrations.test.js tests/deploys.test.js tests/providerDetector.test.js tests/renderOwnership.test.js",
+  "test": "node --test tests/integration.test.js tests/probeChecks_incidents.test.js tests/scheduler.test.js tests/failureClassifier_adaptive.test.js tests/analytics.test.js tests/diagnosticEngine.test.js tests/integrations.test.js tests/deploys.test.js tests/providerDetector.test.js tests/renderOwnership.test.js tests/deployment.test.js tests/autoHealingDecision.test.js",
   "dev": "nodemon server.js",
   "start": "node server.js"
 },

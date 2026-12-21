@@ -33,6 +33,15 @@ router.delete("/:id", monitorController.deleteMonitor);
 // GET /api/monitors/:id/diagnostics
 router.get("/:id/diagnostics", monitorController.getMonitorDiagnostics);
 
+// POST /api/monitors/:id/auto-healing/evaluate
+router.post("/:id/auto-healing/evaluate", monitorController.evaluateAutoHealing);
+
+// POST /api/monitors/:id/auto-healing/deployments/:deploymentId/decline
+router.post(
+    "/:id/auto-healing/deployments/:deploymentId/decline",
+    monitorController.declineAutoHealingConfirmation
+);
+
 // GET /api/monitors/:id/probe-checks/latest
 router.get("/:id/probe-checks/latest", probeCheckController.getLatestProbeCheck);
 

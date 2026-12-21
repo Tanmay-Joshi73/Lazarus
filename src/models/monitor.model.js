@@ -127,6 +127,37 @@ const monitorSchema = new mongoose.Schema(
             default: 6,
             min: 1,
             max: 100
+        },
+        autoHealingEnabled: {
+            type: Boolean,
+            default: false
+        },
+        autoHealingStatusCodes: {
+            type: [Number],
+            default: []
+        },
+        renderServiceId: {
+            type: String,
+            default: null,
+            trim: true
+        },
+        integrationKeyId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "IntegrationKey",
+            default: null
+        },
+        autoHealingAttemptCount: {
+            type: Number,
+            default: 0,
+            min: 0
+        },
+        lastAutoHealingAt: {
+            type: Date,
+            default: null
+        },
+        nextCountdownAt: {
+            type: Date,
+            default: null
         }
     },
     {
