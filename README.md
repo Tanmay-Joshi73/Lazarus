@@ -44,7 +44,7 @@ Most uptime tools tell you a service is **down**. Lazarus also tells you:
 | 📊 | **Analytics** | Avg / Min / Max / **P95 / P99** latency, latency histogram, availability timeline, incident history |
 | 🚀 | **Render integration** | List services and deploys; trigger or cancel deploys; suspend or resume services |
 | 🩺 | **Controlled auto-healing** | Ownership-verified resume and redeploy, attempt limits, post-recovery health check |
-| 🔐 | **Security** | JWT auth, bcrypt, AES-256-GCM key encryption, SSRF protection, CORS allowlist, log redaction |
+| 🔐 | **Security** | JWT auth, bcrypt, AES-256-GCM key encryption, URL validation and redirect checks, CORS allowlist, log redaction |
 
 ---
 
@@ -266,7 +266,7 @@ There are 14 suites. They cover auth, probes and incidents, the scheduler, failu
 
 ## Documentation
 
-Database schemas, services and internals are described in **[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)**.
+**[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)** covers the architecture, data model, monitoring pipeline, diagnostics, auto-healing, full API reference, security model, deployment and known gaps.
 
 ## Author
 
