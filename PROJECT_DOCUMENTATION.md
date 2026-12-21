@@ -1,7 +1,7 @@
 # Lazarus Monitor: Technical Documentation
 
 > This document describes how Lazarus Monitor works internally: its architecture, data model, monitoring pipeline, diagnostics, auto-healing, API, frontend, security, deployment and testing.
-> For a quick overview and setup steps, see the [README](README.md).
+> For a quick overview and setup steps, see the [README](README.md). For the system design diagram and step-by-step flows, see [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md).
 
 ---
 

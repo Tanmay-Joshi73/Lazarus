@@ -1,0 +1,121 @@
+// Lazarus Monitor · System Design
+// Paste into eraser.io → New diagram → "Cloud architecture" → Code editor
+
+title Lazarus Monitor · System Design
+direction right
+colorMode bold
+styleMode shadow
+typeface clean
+
+Client [icon: vercel, color: blue] {
+  User [icon: user]
+  React SPA [icon: react, label: "React 19 SPA (Vite)"]
+  AuthContext [icon: key, label: "AuthContext · JWT"]
+  Status Poller [icon: refresh-cw, label: "Poll /monitors 30s"]
+}
+
+Civo VPS [icon: server, color: gray] {
+  Nginx [icon: nginx, label: "Nginx · TLS"]
+
+  Docker Container [icon: docker, color: teal, label: "lazarus-monitor-api"] {
+
+    Express API [icon: express, color: purple] {
+      CORS [icon: shield]
+      Morgan [icon: file-text, label: "Morgan (redacted)"]
+      JWT Middleware [icon: lock]
+      Zod Validators [icon: check-square]
+      URL Guard [icon: shield-off, label: "URL guard (SSRF)"]
+      Legacy Routes [icon: alert-triangle, color: red, label: "/api/ping · /api/monitor (no auth)"]
+    }
+
+    Monitoring Engine [icon: activity, color: green] {
+      Scheduler [icon: clock]
+      Probe Engine [icon: radio, label: "Probe engine 10s · 3 redirects"]
+      Failure Classifier [icon: tag, label: "Classifier · 7 cat · 29 codes"]
+      Adaptive Scheduler [icon: trending-down, label: "Backoff · Retry-After · auto-pause"]
+      Incident Service [icon: alert-octagon]
+      Diagnostic Engine [icon: cpu, label: "Diagnostics · actions"]
+    }
+
+    Recovery [icon: life-buoy, color: orange, label: "Recovery & Render"] {
+      Provider Detector [icon: search, label: "*.onrender.com detector"]
+      Ownership Verifier [icon: user-check]
+      Encryption [icon: key, label: "AES-256-GCM"]
+      Auto Healing [icon: heart, label: "Auto-healing · 3 / 30 min"]
+      Deploy Service [icon: upload-cloud]
+      Render Client [icon: send]
+    }
+
+    Platform [icon: layers, color: pink] {
+      Auth Service [icon: log-in, label: "Auth · bcrypt · JWT"]
+      Monitor Service [icon: monitor]
+      Analytics Service [icon: bar-chart-2, label: "Analytics · P95/P99"]
+      Integration Service [icon: link]
+      Issue Catalog [icon: book, label: "Issue catalog (29)"]
+      RT Intelligence [icon: zap, label: "Response-time intel"]
+    }
+  }
+}
+
+MongoDB Atlas [icon: mongodb, color: green] {
+  users [icon: database]
+  monitors [icon: database]
+  probechecks [icon: database, label: "probechecks (TTL 30d)"]
+  incidents [icon: database]
+  incidentdiagnostics [icon: database]
+  issuedefinitions [icon: database]
+  integrationkeys [icon: database, label: "integrationkeys (encrypted)"]
+  deployments [icon: database, label: "deployments (audit)"]
+}
+
+External [icon: globe, color: yellow] {
+  Monitored Endpoints [icon: globe]
+  Render API [icon: render, label: "Render API v1"]
+  RDAP [icon: search, label: "rdap.org"]
+}
+
+// ---------- Request path ----------
+User > React SPA
+React SPA > Nginx: HTTPS + Bearer JWT
+Nginx > Express API: proxy :5000
+Express API > Platform: controllers
+Express API > Monitoring Engine: check now
+
+// ---------- Login ----------
+Auth Service <> users: email + bcrypt hash
+
+// ---------- Monitor creation ----------
+Monitor Service > URL Guard: validate URL
+Monitor Service > Provider Detector: Render?
+Provider Detector > Ownership Verifier
+Ownership Verifier > Encryption: decrypt key
+Encryption <> integrationkeys
+Ownership Verifier > Render Client: list services · match URL
+Monitor Service > monitors
+
+// ---------- Probe loop ----------
+Scheduler > Probe Engine
+Probe Engine > Monitored Endpoints: HTTP probe
+Probe Engine > Failure Classifier
+Failure Classifier --> RDAP: ENOTFOUND → expiry?
+Failure Classifier > Adaptive Scheduler
+Adaptive Scheduler > Incident Service
+Incident Service > Diagnostic Engine
+Probe Engine > probechecks
+Incident Service > incidents
+Diagnostic Engine > incidentdiagnostics
+Adaptive Scheduler > monitors: state · nextCheckAt · pause
+
+// ---------- Auto-healing ----------
+Adaptive Scheduler > Auto Healing: DOWN + eligible
+Auto Healing > Render Client: resume → redeploy
+Auto Healing > deployments
+Auto Healing > Monitored Endpoints: verify ping
+
+// ---------- Deploy console ----------
+Deploy Service > Render Client: list · trigger commit · cancel · suspend · resume
+Render Client > Render API: decrypted key
+
+// ---------- Analytics ----------
+Analytics Service > probechecks: aggregations
+Analytics Service > incidents

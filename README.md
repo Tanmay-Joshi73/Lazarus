@@ -115,6 +115,13 @@ Each incident gets a diagnostic report with the **observed facts**, the **likely
 
 ## Architecture
 
+<img src="docs/architecture/system-design.svg" alt="Lazarus Monitor system design: client, Nginx, Express API, monitoring engine, recovery and Render, platform services, MongoDB collections and external services" width="100%" />
+
+The flows behind this diagram (login, monitor creation, Render onboarding, the probe loop, the error catalogue, auto-healing and the deploy console) are covered in **[docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)**.
+
+<details>
+<summary><b>Simplified view</b></summary>
+
 ```mermaid
 flowchart LR
     U((User)) --> FE["⚛️ React dashboard<br/><sub>Vercel</sub>"]
@@ -125,6 +132,8 @@ flowchart LR
     S -- probes --> T["🌐 Monitored endpoints"]
     BE -- API key --> R["🚀 Render API"]
 ```
+
+</details>
 
 | Layer | Stack |
 |---|---|
@@ -266,7 +275,8 @@ There are 14 suites. They cover auth, probes and incidents, the scheduler, failu
 
 ## Documentation
 
-**[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)** covers the architecture, data model, monitoring pipeline, diagnostics, auto-healing, full API reference, security model, deployment and known gaps.
+- **[docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)**: the system design diagram, each user flow step by step, and the full error catalogue.
+- **[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)**: covers the architecture, data model, monitoring pipeline, diagnostics, auto-healing, full API reference, security model, deployment and known gaps.
 
 ## Author
 

@@ -1,0 +1,340 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1200" viewBox="0 0 1680 1200" font-family="Inter, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<defs>
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+    <circle cx="1.5" cy="1.5" r="1.1" fill="#262b36"/>
+  </pattern>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#cbd5e1"/>
+  </marker>
+  <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#FB923C"/>
+  </marker>
+  <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#34D399"/>
+  </marker>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.45"/>
+  </filter>
+</defs>
+<rect width="1680" height="1200" fill="#0d1017"/>
+<rect width="1680" height="1200" fill="url(#dots)"/>
+<text x="40" y="58" font-size="28" font-weight="700" fill="#f8fafc">Lazarus Monitor · System Design</text>
+<text x="40" y="86" font-size="14" fill="#94a3b8">Uptime monitoring · deterministic diagnostics · adaptive scheduling · controlled auto-healing for Render services</text>
+<rect x="40" y="120" width="260" height="690" rx="14" fill="#4F8CFF" fill-opacity="0.05" stroke="#4F8CFF" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="54" y="109" width="125.5" height="22" rx="6" fill="#0d1017" stroke="#4F8CFF" stroke-opacity="0.8"/>
+<text x="65" y="124" font-size="12" font-weight="600" fill="#4F8CFF">Client · Vercel</text>
+<rect x="330" y="120" width="1000" height="1000" rx="14" fill="#94A3B8" fill-opacity="0.05" stroke="#94A3B8" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="344" y="109" width="77.2" height="22" rx="6" fill="#0d1017" stroke="#94A3B8" stroke-opacity="0.8"/>
+<text x="355" y="124" font-size="12" font-weight="600" fill="#94A3B8">Civo VPS</text>
+<rect x="355" y="240" width="955" height="860" rx="14" fill="#2DD4BF" fill-opacity="0.05" stroke="#2DD4BF" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="935.9" y="229" width="360.1" height="22" rx="6" fill="#0d1017" stroke="#2DD4BF" stroke-opacity="0.8"/>
+<text x="946.9" y="244" font-size="12" font-weight="600" fill="#2DD4BF">Docker · lazarus-monitor-api · Node 22 (non-root)</text>
+<rect x="375" y="290" width="280" height="790" rx="14" fill="#A78BFA" fill-opacity="0.05" stroke="#A78BFA" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="389" y="279" width="111.7" height="22" rx="6" fill="#0d1017" stroke="#A78BFA" stroke-opacity="0.8"/>
+<text x="400" y="294" font-size="12" font-weight="600" fill="#A78BFA">Express 5 API</text>
+<rect x="675" y="290" width="300" height="470" rx="14" fill="#34D399" fill-opacity="0.05" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="689" y="279" width="139.3" height="22" rx="6" fill="#0d1017" stroke="#34D399" stroke-opacity="0.8"/>
+<text x="700" y="294" font-size="12" font-weight="600" fill="#34D399">Monitoring engine</text>
+<rect x="995" y="290" width="305" height="470" rx="14" fill="#FB923C" fill-opacity="0.05" stroke="#FB923C" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="1009" y="279" width="139.3" height="22" rx="6" fill="#0d1017" stroke="#FB923C" stroke-opacity="0.8"/>
+<text x="1020" y="294" font-size="12" font-weight="600" fill="#FB923C">Recovery &amp; Render</text>
+<rect x="675" y="790" width="625" height="290" rx="14" fill="#F472B6" fill-opacity="0.05" stroke="#F472B6" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="689" y="779" width="139.3" height="22" rx="6" fill="#0d1017" stroke="#F472B6" stroke-opacity="0.8"/>
+<text x="700" y="794" font-size="12" font-weight="600" fill="#F472B6">Platform services</text>
+<rect x="1380" y="120" width="260" height="600" rx="14" fill="#22C55E" fill-opacity="0.05" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="1394" y="109" width="111.7" height="22" rx="6" fill="#0d1017" stroke="#22C55E" stroke-opacity="0.8"/>
+<text x="1405" y="124" font-size="12" font-weight="600" fill="#22C55E">MongoDB Atlas</text>
+<rect x="1380" y="750" width="260" height="290" rx="14" fill="#FBBF24" fill-opacity="0.05" stroke="#FBBF24" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="6 5"/>
+<rect x="1394" y="739" width="139.3" height="22" rx="6" fill="#0d1017" stroke="#FBBF24" stroke-opacity="0.8"/>
+<text x="1405" y="754" font-size="12" font-weight="600" fill="#FBBF24">External services</text>
+<g filter="url(#sh)"><rect x="60" y="160" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="71" y="173.0" width="30" height="30" rx="8" fill="#4F8CFF" fill-opacity="0.16" stroke="#4F8CFF" stroke-opacity="0.7"/>
+<text x="86" y="192.0" font-size="11" font-weight="700" fill="#4F8CFF" text-anchor="middle">U</text>
+<text x="110" y="184" font-size="13.5" font-weight="600" fill="#e2e8f0">User</text>
+<text x="110" y="202" font-size="11" fill="#8b95a7">browser</text>
+<g filter="url(#sh)"><rect x="60" y="250" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="71" y="263.0" width="30" height="30" rx="8" fill="#4F8CFF" fill-opacity="0.16" stroke="#4F8CFF" stroke-opacity="0.7"/>
+<text x="86" y="282.0" font-size="11" font-weight="700" fill="#4F8CFF" text-anchor="middle">UI</text>
+<text x="110" y="274" font-size="13.5" font-weight="600" fill="#e2e8f0">React 19 SPA</text>
+<text x="110" y="292" font-size="11" fill="#8b95a7">Vite · Router 7 · Recharts</text>
+<rect x="60" y="340" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="358" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/login · /register</text>
+<rect x="60" y="378" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="396" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/  monitors dashboard</text>
+<rect x="60" y="416" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="434" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/monitors/:id  analytics</text>
+<rect x="60" y="454" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="472" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/incidents/:id</text>
+<rect x="60" y="492" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="510" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/deploys/:serviceId</text>
+<rect x="60" y="530" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="548" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/integrations</text>
+<rect x="60" y="568" width="220" height="28" rx="7" fill="#4F8CFF" fill-opacity="0.10" stroke="#4F8CFF" stroke-opacity="0.45"/>
+<text x="70" y="586" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/activity</text>
+<g filter="url(#sh)"><rect x="60" y="620" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="71" y="633.0" width="30" height="30" rx="8" fill="#4F8CFF" fill-opacity="0.16" stroke="#4F8CFF" stroke-opacity="0.7"/>
+<text x="86" y="652.0" font-size="9" font-weight="700" fill="#4F8CFF" text-anchor="middle">JWT</text>
+<text x="110" y="644" font-size="13.5" font-weight="600" fill="#e2e8f0">AuthContext</text>
+<text x="110" y="662" font-size="11" fill="#8b95a7">JWT kept in localStorage</text>
+<g filter="url(#sh)"><rect x="60" y="700" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="71" y="713.0" width="30" height="30" rx="8" fill="#4F8CFF" fill-opacity="0.16" stroke="#4F8CFF" stroke-opacity="0.7"/>
+<text x="86" y="732.0" font-size="9" font-weight="700" fill="#4F8CFF" text-anchor="middle">30s</text>
+<text x="110" y="724" font-size="13.5" font-weight="600" fill="#e2e8f0">Status poller</text>
+<text x="110" y="742" font-size="11" fill="#8b95a7">GET /monitors every 30 s</text>
+<g filter="url(#sh)"><rect x="360" y="150" width="250" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="371" y="163.0" width="30" height="30" rx="8" fill="#94A3B8" fill-opacity="0.16" stroke="#94A3B8" stroke-opacity="0.7"/>
+<text x="386" y="182.0" font-size="9" font-weight="700" fill="#94A3B8" text-anchor="middle">NGX</text>
+<text x="410" y="174" font-size="13.5" font-weight="600" fill="#e2e8f0">Nginx</text>
+<text x="410" y="192" font-size="11" fill="#8b95a7">TLS termination → 127.0.0.1:5000</text>
+<g filter="url(#sh)"><rect x="395" y="325" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="338.0" width="30" height="30" rx="8" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.7"/>
+<text x="421" y="357.0" font-size="11" font-weight="700" fill="#A78BFA" text-anchor="middle">CO</text>
+<text x="445" y="349" font-size="13.5" font-weight="600" fill="#e2e8f0">CORS allowlist</text>
+<text x="445" y="367" font-size="11" fill="#8b95a7">FRONTEND_URL + CORS_ORIGINS</text>
+<g filter="url(#sh)"><rect x="395" y="395" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="408.0" width="30" height="30" rx="8" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.7"/>
+<text x="421" y="427.0" font-size="9" font-weight="700" fill="#A78BFA" text-anchor="middle">LOG</text>
+<text x="445" y="419" font-size="13.5" font-weight="600" fill="#e2e8f0">Morgan logger</text>
+<text x="445" y="437" font-size="11" fill="#8b95a7">redacts token/key/secret params</text>
+<g filter="url(#sh)"><rect x="395" y="465" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="478.0" width="30" height="30" rx="8" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.7"/>
+<text x="421" y="497.0" font-size="9" font-weight="700" fill="#A78BFA" text-anchor="middle">JWT</text>
+<text x="445" y="489" font-size="13.5" font-weight="600" fill="#e2e8f0">JWT auth middleware</text>
+<text x="445" y="507" font-size="11" fill="#8b95a7">Bearer token → req.user</text>
+<g filter="url(#sh)"><rect x="395" y="535" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="548.0" width="30" height="30" rx="8" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.7"/>
+<text x="421" y="567.0" font-size="9" font-weight="700" fill="#A78BFA" text-anchor="middle">ZOD</text>
+<text x="445" y="559" font-size="13.5" font-weight="600" fill="#e2e8f0">Zod validators</text>
+<text x="445" y="577" font-size="11" fill="#8b95a7">auth · monitor · integration</text>
+<g filter="url(#sh)"><rect x="395" y="605" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="618.0" width="30" height="30" rx="8" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.7"/>
+<text x="421" y="637.0" font-size="9" font-weight="700" fill="#A78BFA" text-anchor="middle">URL</text>
+<text x="445" y="629" font-size="13.5" font-weight="600" fill="#e2e8f0">URL guard (SSRF)</text>
+<text x="445" y="647" font-size="11" fill="#8b95a7">http/s only · no creds · no localhost</text>
+<text x="395" y="700" font-size="11.5" font-weight="600" fill="#a78bfa">ROUTERS  /api</text>
+<rect x="395" y="712" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="405" y="730" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/auth</text>
+<rect x="520" y="712" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="530" y="730" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/monitors</text>
+<rect x="395" y="750" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="405" y="768" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/incidents</text>
+<rect x="520" y="750" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="530" y="768" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/issues</text>
+<rect x="395" y="788" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="405" y="806" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/integrations</text>
+<rect x="520" y="788" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="530" y="806" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/deploys</text>
+<rect x="395" y="826" width="115" height="28" rx="7" fill="#A78BFA" fill-opacity="0.10" stroke="#A78BFA" stroke-opacity="0.45"/>
+<text x="405" y="844" font-size="11.5" fill="#cbd5e1" font-family="JetBrains Mono, SFMono-Regular, Menlo, monospace">/health</text>
+<g filter="url(#sh)"><rect x="395" y="880" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="893.0" width="30" height="30" rx="8" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.7"/>
+<text x="421" y="912.0" font-size="9" font-weight="700" fill="#A78BFA" text-anchor="middle">ERR</text>
+<text x="445" y="904" font-size="13.5" font-weight="600" fill="#e2e8f0">Error handler</text>
+<text x="445" y="922" font-size="11" fill="#8b95a7">INVALID_JSON · INTERNAL_ERROR</text>
+<g filter="url(#sh)"><rect x="395" y="950" width="240" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="406" y="963.0" width="30" height="30" rx="8" fill="#F87171" fill-opacity="0.16" stroke="#F87171" stroke-opacity="0.7"/>
+<text x="421" y="982.0" font-size="11" font-weight="700" fill="#F87171" text-anchor="middle">!</text>
+<text x="445" y="974" font-size="13.5" font-weight="600" fill="#e2e8f0">Legacy probe routes</text>
+<text x="445" y="992" font-size="11" fill="#8b95a7">/api/ping · /api/monitor (no auth)</text>
+<g filter="url(#sh)"><rect x="695" y="325" width="260" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="338.0" width="30" height="30" rx="8" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.7"/>
+<text x="721" y="357.0" font-size="9" font-weight="700" fill="#34D399" text-anchor="middle">SCH</text>
+<text x="745" y="349" font-size="13.5" font-weight="600" fill="#e2e8f0">Scheduler</text>
+<text x="745" y="367" font-size="11" fill="#8b95a7">per-monitor timers · in-flight guard</text>
+<g filter="url(#sh)"><rect x="695" y="395" width="260" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="408.0" width="30" height="30" rx="8" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.7"/>
+<text x="721" y="427.0" font-size="9" font-weight="700" fill="#34D399" text-anchor="middle">PRB</text>
+<text x="745" y="419" font-size="13.5" font-weight="600" fill="#e2e8f0">Probe engine</text>
+<text x="745" y="437" font-size="11" fill="#8b95a7">10 s timeout · ≤3 redirects · 8 KB</text>
+<g filter="url(#sh)"><rect x="695" y="465" width="260" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="478.0" width="30" height="30" rx="8" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.7"/>
+<text x="721" y="497.0" font-size="9" font-weight="700" fill="#34D399" text-anchor="middle">CLS</text>
+<text x="745" y="489" font-size="13.5" font-weight="600" fill="#e2e8f0">Failure classifier</text>
+<text x="745" y="507" font-size="11" fill="#8b95a7">7 categories · 29 codes · RDAP</text>
+<g filter="url(#sh)"><rect x="695" y="535" width="260" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="548.0" width="30" height="30" rx="8" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.7"/>
+<text x="721" y="567.0" font-size="9" font-weight="700" fill="#34D399" text-anchor="middle">ADP</text>
+<text x="745" y="559" font-size="13.5" font-weight="600" fill="#e2e8f0">Adaptive scheduler</text>
+<text x="745" y="577" font-size="11" fill="#8b95a7">backoff ≤30m · Retry-After · pause</text>
+<g filter="url(#sh)"><rect x="695" y="605" width="260" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="618.0" width="30" height="30" rx="8" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.7"/>
+<text x="721" y="637.0" font-size="9" font-weight="700" fill="#34D399" text-anchor="middle">INC</text>
+<text x="745" y="629" font-size="13.5" font-weight="600" fill="#e2e8f0">Incident service</text>
+<text x="745" y="647" font-size="11" fill="#8b95a7">open / resolve · 1 OPEN per monitor</text>
+<g filter="url(#sh)"><rect x="695" y="675" width="260" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="688.0" width="30" height="30" rx="8" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.7"/>
+<text x="721" y="707.0" font-size="11" font-weight="700" fill="#34D399" text-anchor="middle">DX</text>
+<text x="745" y="699" font-size="13.5" font-weight="600" fill="#e2e8f0">Diagnostic engine</text>
+<text x="745" y="717" font-size="11" fill="#8b95a7">facts · diagnosis · actions</text>
+<path d="M825 381 L825 395" fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<path d="M825 451 L825 465" fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<path d="M825 521 L825 535" fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<path d="M825 591 L825 605" fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<path d="M825 661 L825 675" fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<g filter="url(#sh)"><rect x="1015" y="325" width="265" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1026" y="338.0" width="30" height="30" rx="8" fill="#FB923C" fill-opacity="0.16" stroke="#FB923C" stroke-opacity="0.7"/>
+<text x="1041" y="357.0" font-size="9" font-weight="700" fill="#FB923C" text-anchor="middle">DET</text>
+<text x="1065" y="349" font-size="13.5" font-weight="600" fill="#e2e8f0">Provider detector</text>
+<text x="1065" y="367" font-size="11" fill="#8b95a7">hostname ends with .onrender.com</text>
+<g filter="url(#sh)"><rect x="1015" y="395" width="265" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1026" y="408.0" width="30" height="30" rx="8" fill="#FB923C" fill-opacity="0.16" stroke="#FB923C" stroke-opacity="0.7"/>
+<text x="1041" y="427.0" font-size="9" font-weight="700" fill="#FB923C" text-anchor="middle">OWN</text>
+<text x="1065" y="419" font-size="13.5" font-weight="600" fill="#e2e8f0">Ownership verifier</text>
+<text x="1065" y="437" font-size="11" fill="#8b95a7">API key ↔ service URL match</text>
+<g filter="url(#sh)"><rect x="1015" y="465" width="265" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1026" y="478.0" width="30" height="30" rx="8" fill="#FB923C" fill-opacity="0.16" stroke="#FB923C" stroke-opacity="0.7"/>
+<text x="1041" y="497.0" font-size="9" font-weight="700" fill="#FB923C" text-anchor="middle">KEY</text>
+<text x="1065" y="489" font-size="13.5" font-weight="600" fill="#e2e8f0">Encryption</text>
+<text x="1065" y="507" font-size="11" fill="#8b95a7">AES-256-GCM · only last4 exposed</text>
+<g filter="url(#sh)"><rect x="1015" y="535" width="265" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1026" y="548.0" width="30" height="30" rx="8" fill="#FB923C" fill-opacity="0.16" stroke="#FB923C" stroke-opacity="0.7"/>
+<text x="1041" y="567.0" font-size="11" font-weight="700" fill="#FB923C" text-anchor="middle">AH</text>
+<text x="1065" y="559" font-size="13.5" font-weight="600" fill="#e2e8f0">Auto-healing engine</text>
+<text x="1065" y="577" font-size="11" fill="#8b95a7">3 attempts / 30 min · resume auth</text>
+<g filter="url(#sh)"><rect x="1015" y="605" width="265" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1026" y="618.0" width="30" height="30" rx="8" fill="#FB923C" fill-opacity="0.16" stroke="#FB923C" stroke-opacity="0.7"/>
+<text x="1041" y="637.0" font-size="9" font-weight="700" fill="#FB923C" text-anchor="middle">DEP</text>
+<text x="1065" y="629" font-size="13.5" font-weight="600" fill="#e2e8f0">Deploy service</text>
+<text x="1065" y="647" font-size="11" fill="#8b95a7">trigger · cancel · suspend · resume</text>
+<g filter="url(#sh)"><rect x="1015" y="675" width="265" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1026" y="688.0" width="30" height="30" rx="8" fill="#FB923C" fill-opacity="0.16" stroke="#FB923C" stroke-opacity="0.7"/>
+<text x="1041" y="707.0" font-size="9" font-weight="700" fill="#FB923C" text-anchor="middle">RND</text>
+<text x="1065" y="699" font-size="13.5" font-weight="600" fill="#e2e8f0">Render client</text>
+<text x="1065" y="717" font-size="11" fill="#8b95a7">api.render.com/v1</text>
+<path d="M1147 381 L1147 395" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrO)"/>
+<path d="M1147 591 L1147 605" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrO)"/>
+<path d="M1147 661 L1147 675" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrO)"/>
+<g filter="url(#sh)"><rect x="695" y="830" width="285" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="843.0" width="30" height="30" rx="8" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-opacity="0.7"/>
+<text x="721" y="862.0" font-size="9" font-weight="700" fill="#F472B6" text-anchor="middle">AUT</text>
+<text x="745" y="854" font-size="13.5" font-weight="600" fill="#e2e8f0">Auth service</text>
+<text x="745" y="872" font-size="11" fill="#8b95a7">bcrypt (12) · JWT sign/verify</text>
+<g filter="url(#sh)"><rect x="1000" y="830" width="280" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1011" y="843.0" width="30" height="30" rx="8" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-opacity="0.7"/>
+<text x="1026" y="862.0" font-size="9" font-weight="700" fill="#F472B6" text-anchor="middle">MON</text>
+<text x="1050" y="854" font-size="13.5" font-weight="600" fill="#e2e8f0">Monitor service</text>
+<text x="1050" y="872" font-size="11" fill="#8b95a7">CRUD · first probe · cascade delete</text>
+<g filter="url(#sh)"><rect x="695" y="900" width="285" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="913.0" width="30" height="30" rx="8" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-opacity="0.7"/>
+<text x="721" y="932.0" font-size="9" font-weight="700" fill="#F472B6" text-anchor="middle">ANL</text>
+<text x="745" y="924" font-size="13.5" font-weight="600" fill="#e2e8f0">Analytics service</text>
+<text x="745" y="942" font-size="11" fill="#8b95a7">P95 / P99 · histogram · uptime</text>
+<g filter="url(#sh)"><rect x="1000" y="900" width="280" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1011" y="913.0" width="30" height="30" rx="8" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-opacity="0.7"/>
+<text x="1026" y="932.0" font-size="9" font-weight="700" fill="#F472B6" text-anchor="middle">INT</text>
+<text x="1050" y="924" font-size="13.5" font-weight="600" fill="#e2e8f0">Integration service</text>
+<text x="1050" y="942" font-size="11" fill="#8b95a7">verify key · encrypt · mask</text>
+<g filter="url(#sh)"><rect x="695" y="970" width="285" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="706" y="983.0" width="30" height="30" rx="8" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-opacity="0.7"/>
+<text x="721" y="1002.0" font-size="9" font-weight="700" fill="#F472B6" text-anchor="middle">ISS</text>
+<text x="745" y="994" font-size="13.5" font-weight="600" fill="#e2e8f0">Issue catalog</text>
+<text x="745" y="1012" font-size="11" fill="#8b95a7">29 definitions seeded at boot</text>
+<g filter="url(#sh)"><rect x="1000" y="970" width="280" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1011" y="983.0" width="30" height="30" rx="8" fill="#F472B6" fill-opacity="0.16" stroke="#F472B6" stroke-opacity="0.7"/>
+<text x="1026" y="1002.0" font-size="9" font-weight="700" fill="#F472B6" text-anchor="middle">RTI</text>
+<text x="1050" y="994" font-size="13.5" font-weight="600" fill="#e2e8f0">Response-time intel</text>
+<text x="1050" y="1012" font-size="11" fill="#8b95a7">spikes · progressive degradation</text>
+<g filter="url(#sh)"><rect x="1400" y="155" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="167.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="186.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="179" font-size="13.5" font-weight="600" fill="#e2e8f0">users</text>
+<text x="1450" y="197" font-size="11" fill="#8b95a7">email unique · hashed pw</text>
+<g filter="url(#sh)"><rect x="1400" y="223" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="235.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="254.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="247" font-size="13.5" font-weight="600" fill="#e2e8f0">monitors</text>
+<text x="1450" y="265" font-size="11" fill="#8b95a7">config + live state</text>
+<g filter="url(#sh)"><rect x="1400" y="291" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="303.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="322.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="315" font-size="13.5" font-weight="600" fill="#e2e8f0">probechecks</text>
+<text x="1450" y="333" font-size="11" fill="#8b95a7">append-only · TTL 30 d</text>
+<g filter="url(#sh)"><rect x="1400" y="359" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="371.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="390.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="383" font-size="13.5" font-weight="600" fill="#e2e8f0">incidents</text>
+<text x="1450" y="401" font-size="11" fill="#8b95a7">partial unique OPEN</text>
+<g filter="url(#sh)"><rect x="1400" y="427" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="439.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="458.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="451" font-size="13.5" font-weight="600" fill="#e2e8f0">incidentdiagnostics</text>
+<text x="1450" y="469" font-size="11" fill="#8b95a7">1 report / incident</text>
+<g filter="url(#sh)"><rect x="1400" y="495" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="507.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="526.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="519" font-size="13.5" font-weight="600" fill="#e2e8f0">issuedefinitions</text>
+<text x="1450" y="537" font-size="11" fill="#8b95a7">29 codes</text>
+<g filter="url(#sh)"><rect x="1400" y="563" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="575.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="594.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="587" font-size="13.5" font-weight="600" fill="#e2e8f0">integrationkeys</text>
+<text x="1450" y="605" font-size="11" fill="#8b95a7">encrypted Render keys</text>
+<g filter="url(#sh)"><rect x="1400" y="631" width="220" height="54" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="643.0" width="30" height="30" rx="8" fill="#22C55E" fill-opacity="0.16" stroke="#22C55E" stroke-opacity="0.7"/>
+<text x="1426" y="662.0" font-size="11" font-weight="700" fill="#22C55E" text-anchor="middle">DB</text>
+<text x="1450" y="655" font-size="13.5" font-weight="600" fill="#e2e8f0">deployments</text>
+<text x="1450" y="673" font-size="11" fill="#8b95a7">recovery audit trail</text>
+<g filter="url(#sh)"><rect x="1400" y="790" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="803.0" width="30" height="30" rx="8" fill="#FBBF24" fill-opacity="0.16" stroke="#FBBF24" stroke-opacity="0.7"/>
+<text x="1426" y="822.0" font-size="9" font-weight="700" fill="#FBBF24" text-anchor="middle">WWW</text>
+<text x="1450" y="814" font-size="13.5" font-weight="600" fill="#e2e8f0">Monitored endpoints</text>
+<text x="1450" y="832" font-size="11" fill="#8b95a7">any public HTTP/HTTPS URL</text>
+<g filter="url(#sh)"><rect x="1400" y="870" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="883.0" width="30" height="30" rx="8" fill="#FBBF24" fill-opacity="0.16" stroke="#FBBF24" stroke-opacity="0.7"/>
+<text x="1426" y="902.0" font-size="9" font-weight="700" fill="#FBBF24" text-anchor="middle">RND</text>
+<text x="1450" y="894" font-size="13.5" font-weight="600" fill="#e2e8f0">Render API</text>
+<text x="1450" y="912" font-size="11" fill="#8b95a7">services · deploys · owners</text>
+<g filter="url(#sh)"><rect x="1400" y="950" width="220" height="56" rx="10" fill="#161a23" stroke="#2b3240"/></g>
+<rect x="1411" y="963.0" width="30" height="30" rx="8" fill="#FBBF24" fill-opacity="0.16" stroke="#FBBF24" stroke-opacity="0.7"/>
+<text x="1426" y="982.0" font-size="9" font-weight="700" fill="#FBBF24" text-anchor="middle">WHO</text>
+<text x="1450" y="974" font-size="13.5" font-weight="600" fill="#e2e8f0">rdap.org</text>
+<text x="1450" y="992" font-size="11" fill="#8b95a7">domain expiry lookup</text>
+<path d="M170 216 L170 250" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arr)"/>
+<path d="M280 278 L315 278 L315 178 L360 178" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arr)"/>
+<rect x="273.35" y="222" width="83.3" height="20" rx="5" fill="#0d1017" stroke="#334155"/>
+<text x="315" y="236" font-size="11" fill="#e2e8f0" text-anchor="middle">HTTPS + JWT</text>
+<path d="M485 206 L485 290" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arr)"/>
+<rect x="443.35" y="248" width="83.3" height="20" rx="5" fill="#0d1017" stroke="#334155"/>
+<text x="485" y="262" font-size="11" fill="#e2e8f0" text-anchor="middle">proxy :5000</text>
+<path d="M655 423 L695 423" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arr)"/>
+<path d="M655 858 L695 858" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arr)"/>
+<path d="M1310 255 L1380 255" fill="none" stroke="#22C55E" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<rect x="1312.8" y="228" width="64.4" height="20" rx="5" fill="#0d1017" stroke="#334155"/>
+<text x="1345" y="242" font-size="11" fill="#e2e8f0" text-anchor="middle">Mongoose</text>
+<path d="M955 423 L966 423 L966 268 L1362 268 L1362 818 L1400 818" fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrG)"/>
+<rect x="1141.5" y="258" width="77.0" height="20" rx="5" fill="#0d1017" stroke="#334155"/>
+<text x="1180" y="272" font-size="11" fill="#e2e8f0" text-anchor="middle">HTTP probe</text>
+<path d="M955 563 L1015 563" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrO)"/>
+<rect x="930.75" y="535" width="108.5" height="20" rx="5" fill="#0d1017" stroke="#334155"/>
+<text x="985" y="549" font-size="11" fill="#e2e8f0" text-anchor="middle">DOWN + eligible</text>
+<path d="M1280 703 L1346 703 L1346 898 L1400 898" fill="none" stroke="#FB923C" stroke-width="1.6" stroke-opacity="0.9" marker-end="url(#arrO)"/>
+<rect x="1298.05" y="790" width="95.89999999999999" height="20" rx="5" fill="#0d1017" stroke="#334155"/>
+<text x="1346" y="804" font-size="11" fill="#e2e8f0" text-anchor="middle">decrypted key</text>
+<path d="M955 493 L972 493 L972 775 L1330 775 L1330 978 L1400 978" fill="none" stroke="#FBBF24" stroke-width="1.2" stroke-opacity="0.9" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="1150" y="770" font-size="10.5" fill="#FBBF24" text-anchor="middle">ENOTFOUND → confirm expiry</text>
+<rect x="40" y="840" width="260" height="280" rx="14" fill="#2DD4BF" fill-opacity="0.05" stroke="#2DD4BF" stroke-opacity="0.55" stroke-width="1.4"/>
+<rect x="54" y="829" width="84.1" height="22" rx="6" fill="#0d1017" stroke="#2DD4BF" stroke-opacity="0.8"/>
+<text x="65" y="844" font-size="12" font-weight="600" fill="#2DD4BF">Key flows</text>
+<circle cx="62" cy="871" r="8" fill="#2DD4BF" fill-opacity="0.2" stroke="#2DD4BF"/>
+<text x="62" y="875" font-size="10" font-weight="700" fill="#2DD4BF" text-anchor="middle">1</text>
+<text x="78" y="875" font-size="11.5" fill="#cbd5e1">Login: email + password → JWT</text>
+<circle cx="62" cy="893" r="8" fill="#2DD4BF" fill-opacity="0.2" stroke="#2DD4BF"/>
+<text x="62" y="897" font-size="10" font-weight="700" fill="#2DD4BF" text-anchor="middle">2</text>
+<text x="78" y="897" font-size="11.5" fill="#cbd5e1">Create monitor: Zod → URL guard</text>
+<text x="78" y="919" font-size="11.5" fill="#cbd5e1">→ Render? verify key ownership</text>
+<text x="78" y="941" font-size="11.5" fill="#cbd5e1">→ suspended? resume, then allow heal</text>
+<circle cx="62" cy="959" r="8" fill="#2DD4BF" fill-opacity="0.2" stroke="#2DD4BF"/>
+<text x="62" y="963" font-size="10" font-weight="700" fill="#2DD4BF" text-anchor="middle">3</text>
+<text x="78" y="963" font-size="11.5" fill="#cbd5e1">Probe → classify → ProbeCheck</text>
+<text x="78" y="985" font-size="11.5" fill="#cbd5e1">→ Incident → diagnosis → actions</text>
+<text x="78" y="1007" font-size="11.5" fill="#cbd5e1">→ repeated failure? auto-pause</text>
+<circle cx="62" cy="1025" r="8" fill="#2DD4BF" fill-opacity="0.2" stroke="#2DD4BF"/>
+<text x="62" y="1029" font-size="10" font-weight="700" fill="#2DD4BF" text-anchor="middle">4</text>
+<text x="78" y="1029" font-size="11.5" fill="#cbd5e1">Heal: resume → redeploy → verify</text>
+<text x="78" y="1051" font-size="11.5" fill="#cbd5e1">   max 3 attempts per 30 min</text>
+<circle cx="62" cy="1069" r="8" fill="#2DD4BF" fill-opacity="0.2" stroke="#2DD4BF"/>
+<text x="62" y="1073" font-size="10" font-weight="700" fill="#2DD4BF" text-anchor="middle">5</text>
+<text x="78" y="1073" font-size="11.5" fill="#cbd5e1">Deploys: commits · redeploy ·</text>
+<text x="78" y="1095" font-size="11.5" fill="#cbd5e1">   suspend / resume any service</text>
+<text x="1640" y="1160" font-size="11" fill="#64748b" text-anchor="end">Lazarus Monitor · architecture v2 · generated from source</text>
+</svg>
