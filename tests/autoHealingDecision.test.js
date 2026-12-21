@@ -28,6 +28,7 @@ const { AppError } = require("../src/utils/errors");
 let server;
 let baseUrl;
 const originalRetrieveRenderService = renderService.retrieveRenderService;
+const originalListAllRenderServices = renderService.listAllRenderServices;
 const originalResumeRenderService = renderService.resumeRenderService;
 const originalTriggerRenderDeploy = renderService.triggerRenderDeploy;
 const originalRetrieveRenderDeploy = renderService.retrieveRenderDeploy;
@@ -134,6 +135,7 @@ test.before(async () => {
 
 test.after(async () => {
     renderService.retrieveRenderService = originalRetrieveRenderService;
+    renderService.listAllRenderServices = originalListAllRenderServices;
     renderService.resumeRenderService = originalResumeRenderService;
     renderService.triggerRenderDeploy = originalTriggerRenderDeploy;
     renderService.retrieveRenderDeploy = originalRetrieveRenderDeploy;
@@ -392,16 +394,18 @@ test("13. executeAutoHealing & manual /heal endpoint resume suspended service fi
     const { token, monitor } = await createUserMonitorAndKey("13");
     const callOrder = [];
 
+    let resumedFlag = false;
     renderService.retrieveRenderService = async (_key, serviceId) => {
         callOrder.push("retrieve");
         return {
             id: serviceId,
             name: "suspended-heal-app",
-            suspended: "suspended",
+            suspended: resumedFlag ? "not_suspended" : "suspended",
             serviceDetails: { url: monitor.url }
         };
     };
     renderService.resumeRenderService = async (_key, serviceId) => {
+        resumedFlag = true;
         callOrder.push(`resume:${serviceId}`);
         return { id: serviceId };
     };
@@ -422,6 +426,7 @@ test("13. executeAutoHealing & manual /heal endpoint resume suspended service fi
     assert.deepEqual(callOrder, [
         "retrieve",
         `resume:${monitor.renderServiceId}`,
+        "retrieve",
         `deploy:${monitor.renderServiceId}`
     ]);
     assert.equal(res.data.data.deployment.resumeRequired, true);
@@ -446,10 +451,11 @@ test("14. /inspect detects suspended without consuming attempt and /verify-ping 
         startedAt: new Date(Date.now() - 120_000)
     });
 
+    let resumed14 = false;
     renderService.retrieveRenderService = async (_key, serviceId) => ({
         id: serviceId,
         name: "paused-suspended-app",
-        suspended: "suspended",
+        suspended: resumed14 ? "not_suspended" : "suspended",
         serviceDetails: { url: monitor.url }
     });
 
@@ -465,7 +471,10 @@ test("14. /inspect detects suspended without consuming attempt and /verify-ping 
     assert.equal(monAfterInspect.autoHealingAttemptCount, 0);
 
     // Execute heal (resume + deploy)
-    renderService.resumeRenderService = async (_key, serviceId) => ({ id: serviceId });
+    renderService.resumeRenderService = async (_key, serviceId) => {
+        resumed14 = true;
+        return { id: serviceId };
+    };
     renderService.triggerRenderDeploy = async () => ({ id: "dep-wake-999" });
 
     const healRes = await request(`/api/monitors/${monitor._id}/auto-healing/heal`, {
@@ -520,5 +529,224 @@ test("14. /inspect detects suspended without consuming attempt and /verify-ping 
 
     const openIncidents = await Incident.countDocuments({ monitorId: monitor._id, status: "OPEN" });
     assert.equal(openIncidents, 0);
+});
+
+test("15. Healthy UP monitor cannot be inspected or healed via auto-healing endpoints", async () => {
+    const { token, monitor } = await createUserMonitorAndKey("15", {
+        isActive: true,
+        currentStatus: "UP"
+    });
+
+    const inspectRes = await request(`/api/monitors/${monitor._id}/auto-healing/inspect`, {
+        method: "POST",
+        token
+    });
+    assert.equal(inspectRes.status, 400);
+    assert.equal(inspectRes.data.code, "MONITOR_ALREADY_HEALTHY");
+
+    const healRes = await request(`/api/monitors/${monitor._id}/auto-healing/heal`, {
+        method: "POST",
+        token
+    });
+    assert.equal(healRes.status, 400);
+    assert.equal(healRes.data.code, "MONITOR_ALREADY_HEALTHY");
+});
+
+test("16. Setup authorize-resume activates suspended service without deploying and persists renderResumeAuthorized; untrusted client flag is ignored", async () => {
+    const { userId, token, keyDoc } = await createUserMonitorAndKey("16");
+    let deployCalled = false;
+    let isSuspended = true;
+
+    renderService.listAllRenderServices = async () => [
+        {
+            id: "srv-setup-16",
+            name: "setup-app-16",
+            suspended: isSuspended ? "suspended" : "not_suspended",
+            serviceDetails: { url: "https://setup-16.onrender.com" }
+        }
+    ];
+    renderService.retrieveRenderService = async (_key, serviceId) => ({
+        id: serviceId,
+        name: "setup-app-16",
+        suspended: isSuspended ? "suspended" : "not_suspended",
+        serviceDetails: { url: "https://setup-16.onrender.com" }
+    });
+    renderService.resumeRenderService = async (_key, serviceId) => {
+        isSuspended = false;
+        return { id: serviceId };
+    };
+    renderService.triggerRenderDeploy = async () => {
+        deployCalled = true;
+        return { id: "should-not-happen" };
+    };
+
+    // Attempt to pass renderResumeAuthorized: true directly without setup authorization -> ignored
+    probeService.probeUrl = async () => ({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        responseTime: 25,
+        outcome: "success"
+    });
+
+    const untrustedRes = await request("/api/monitors", {
+        method: "POST",
+        token,
+        body: {
+            name: "Untrusted Flag Monitor",
+            url: "https://setup-16.onrender.com/health",
+            autoHealingEnabled: true,
+            autoHealingStatusCodes: [503],
+            renderServiceId: "srv-setup-16",
+            integrationKeyId: String(keyDoc._id),
+            renderResumeAuthorized: true
+        }
+    });
+    assert.equal(untrustedRes.status, 201);
+    assert.equal(untrustedRes.data.data.monitor.renderResumeAuthorized, false);
+
+    // Now perform official setup authorization on existing monitor
+    const authRes = await request(
+        `/api/monitors/${untrustedRes.data.data.monitor._id}/auto-healing/authorize-resume`,
+        {
+            method: "POST",
+            token
+        }
+    );
+    assert.equal(authRes.status, 200);
+    assert.equal(authRes.data.data.authorized, true);
+    assert.equal(authRes.data.data.resumed, true);
+    assert.equal(deployCalled, false);
+
+    const updatedMon = await Monitor.findById(untrustedRes.data.data.monitor._id).lean();
+    assert.equal(updatedMon.renderResumeAuthorized, true);
+    assert.equal(updatedMon.autoHealingEnabled, true);
+    assert.equal(updatedMon.renderServiceStatus, "not_suspended");
+    assert.ok(updatedMon.renderServiceVerifiedAt);
+    assert.equal(updatedMon.userId.toString(), String(userId));
+});
+
+test("17, 18 & 19. Authorized suspended monitor auto-resumes & deploys without extra attempt; unauthorized suspended monitor is blocked", async () => {
+    // Authorized monitor
+    const authCtx = await createUserMonitorAndKey("17a", { renderResumeAuthorized: true });
+    await seedIncidents(authCtx.monitor._id, [
+        { httpStatusCode: 503, status: "RESOLVED" },
+        { httpStatusCode: 503, status: "RESOLVED" },
+        { httpStatusCode: 503, status: "OPEN" }
+    ]);
+
+    let isSuspended = true;
+    let resumeCount = 0;
+    let deployCount = 0;
+
+    renderService.retrieveRenderService = async (_key, serviceId) => ({
+        id: serviceId,
+        name: "auth-app",
+        suspended: isSuspended ? "suspended" : "not_suspended",
+        serviceDetails: { url: authCtx.monitor.url }
+    });
+    renderService.resumeRenderService = async (_key, serviceId) => {
+        resumeCount += 1;
+        isSuspended = false;
+        return { id: serviceId };
+    };
+    renderService.triggerRenderDeploy = async () => {
+        deployCount += 1;
+        return { id: "dep-17a" };
+    };
+
+    const execRes = await autoHealingService.executeAutoHealing({
+        userId: authCtx.userId,
+        monitorId: authCtx.monitor._id,
+        httpStatusCode: 503,
+        pollIntervalMs: 1,
+        maxPollAttempts: 3
+    });
+
+    assert.equal(execRes.executed, true);
+    assert.equal(execRes.resumed, true);
+    assert.equal(resumeCount, 1);
+    assert.equal(deployCount, 1);
+
+    // Resuming does not consume an extra deployment attempt (attemptCount === 1)
+    const monAfter = await Monitor.findById(authCtx.monitor._id).lean();
+    assert.equal(monAfter.autoHealingAttemptCount, 1);
+    assert.equal(await Deployment.countDocuments({ monitorId: authCtx.monitor._id }), 1);
+
+    // Unauthorized monitor
+    const unauthCtx = await createUserMonitorAndKey("17b", { renderResumeAuthorized: false });
+    await seedIncidents(unauthCtx.monitor._id, [
+        { httpStatusCode: 503, status: "RESOLVED" },
+        { httpStatusCode: 503, status: "RESOLVED" },
+        { httpStatusCode: 503, status: "OPEN" }
+    ]);
+
+    let unauthResumeCalled = false;
+    let unauthDeployCalled = false;
+    renderService.retrieveRenderService = async (_key, serviceId) => ({
+        id: serviceId,
+        name: "unauth-app",
+        suspended: "suspended",
+        serviceDetails: { url: unauthCtx.monitor.url }
+    });
+    renderService.resumeRenderService = async () => {
+        unauthResumeCalled = true;
+    };
+    renderService.triggerRenderDeploy = async () => {
+        unauthDeployCalled = true;
+    };
+
+    await assert.rejects(
+        autoHealingService.executeAutoHealing({
+            userId: unauthCtx.userId,
+            monitorId: unauthCtx.monitor._id,
+            httpStatusCode: 503,
+            pollIntervalMs: 1,
+            maxPollAttempts: 2
+        }),
+        (err) => err.code === "RENDER_RESUME_NOT_AUTHORIZED"
+    );
+
+    assert.equal(unauthResumeCalled, false);
+    assert.equal(unauthDeployCalled, false);
+});
+
+test("20. Resumption timeout prevents deployment and marks Deployment FAILED", async () => {
+    const ctx = await createUserMonitorAndKey("20", { renderResumeAuthorized: true });
+    await seedIncidents(ctx.monitor._id, [
+        { httpStatusCode: 503, status: "RESOLVED" },
+        { httpStatusCode: 503, status: "RESOLVED" },
+        { httpStatusCode: 503, status: "OPEN" }
+    ]);
+
+    let deployCalled = false;
+    renderService.retrieveRenderService = async (_key, serviceId) => ({
+        id: serviceId,
+        name: "timeout-app",
+        suspended: "suspended",
+        serviceDetails: { url: ctx.monitor.url }
+    });
+    renderService.resumeRenderService = async (_key, serviceId) => ({ id: serviceId });
+    renderService.triggerRenderDeploy = async () => {
+        deployCalled = true;
+        return { id: "should-not-deploy" };
+    };
+
+    await assert.rejects(
+        autoHealingService.executeAutoHealing({
+            userId: ctx.userId,
+            monitorId: ctx.monitor._id,
+            httpStatusCode: 503,
+            pollIntervalMs: 1,
+            maxPollAttempts: 2
+        }),
+        (err) => err.code === "RENDER_RESUME_TIMEOUT"
+    );
+
+    assert.equal(deployCalled, false);
+    const dep = await Deployment.findOne({ monitorId: ctx.monitor._id }).lean();
+    assert.equal(dep.status, "FAILED");
+    assert.equal(dep.result, "FAILED");
+    assert.equal(dep.failureReason, "RENDER_RESUME_TIMEOUT");
 });
 

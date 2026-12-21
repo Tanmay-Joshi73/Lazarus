@@ -311,6 +311,7 @@ export const MonitorDetailPage = () => {
   const stale = isMonitorStale(monitor);
   const report = diagnostics?.diagnosticReport || null;
   const hasRenderService = Boolean(monitor.renderServiceId);
+  const isMonitorHealthy = monitor.currentStatus === "UP";
 
   const avg = summary?.averageResponseTime;
   const uptimePct = summary?.uptimePercentage;
@@ -701,12 +702,14 @@ export const MonitorDetailPage = () => {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!hasRenderService}
+              disabled={!hasRenderService || isMonitorHealthy}
               onClick={handleHealNow}
               title={
-                hasRenderService
-                  ? "Inspect Render service, resume if suspended, redeploy, and verify wake-up"
-                  : "Disabled: no Render service is linked to this monitor"
+                !hasRenderService
+                  ? "Disabled: no Render service is linked to this monitor"
+                  : isMonitorHealthy
+                    ? "Disabled: monitor is currently UP and healthy"
+                    : "Inspect Render service, resume if suspended, redeploy, and verify wake-up"
               }
             >
               <Zap size={14} aria-hidden="true" />

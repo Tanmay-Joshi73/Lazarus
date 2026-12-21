@@ -257,7 +257,10 @@ const createMonitor = async ({ userId, data }) => {
         autoHealingEnabled: data.autoHealingEnabled,
         autoHealingStatusCodes: data.autoHealingStatusCodes,
         renderServiceId: data.renderServiceId || null,
-        integrationKeyId: data.integrationKeyId || null
+        integrationKeyId: data.integrationKeyId || null,
+        renderResumeAuthorized: Boolean(data.renderResumeAuthorized),
+        renderServiceStatus: data.renderServiceStatus || null,
+        renderServiceVerifiedAt: data.renderServiceVerifiedAt || null
     });
 
     const { monitor: updatedMonitor, probeResult } = await executeProbeForMonitor(monitor);
@@ -321,6 +324,9 @@ const getUserMonitors = async ({ userId, page = 1, limit = 20 }) => {
             autoHealingStatusCodes: m.autoHealingStatusCodes || [],
             renderServiceId: m.renderServiceId || null,
             integrationKeyId: m.integrationKeyId || null,
+            renderResumeAuthorized: m.renderResumeAuthorized ?? false,
+            renderServiceStatus: m.renderServiceStatus || null,
+            renderServiceVerifiedAt: m.renderServiceVerifiedAt || null,
             autoHealingAttemptCount: m.autoHealingAttemptCount || 0,
             lastAutoHealingAt: m.lastAutoHealingAt || null,
             nextCountdownAt: m.nextCountdownAt || null,
@@ -386,6 +392,9 @@ const getMonitorDetails = async ({ userId, monitorId, page = 1, limit = 20 }) =>
         autoHealingStatusCodes: monitor.autoHealingStatusCodes || [],
         renderServiceId: monitor.renderServiceId || null,
         integrationKeyId: monitor.integrationKeyId || null,
+        renderResumeAuthorized: monitor.renderResumeAuthorized ?? false,
+        renderServiceStatus: monitor.renderServiceStatus || null,
+        renderServiceVerifiedAt: monitor.renderServiceVerifiedAt || null,
         autoHealingAttemptCount: monitor.autoHealingAttemptCount || 0,
         lastAutoHealingAt: monitor.lastAutoHealingAt || null,
         nextCountdownAt: monitor.nextCountdownAt || null,

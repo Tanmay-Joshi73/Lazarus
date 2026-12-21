@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, Pause, Play, RefreshCw, Rocket } from "lucide-react";
+import { ArrowLeft, Eye, Pause, Play, RefreshCw, Rocket, XCircle } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { StatusBadge } from "../components/StatusBadge";
 import {
@@ -58,6 +58,26 @@ export const ServiceDeploysPage = () => {
   const [loadingSelected, setLoadingSelected] = useState(false);
   const [triggering, setTriggering] = useState(false);
   const [togglingService, setTogglingService] = useState(false);
+  const [cancelingId, setCancelingId] = useState(null);
+
+  const handleCancelDeploy = async (targetDeployId) => {
+    setCancelingId(targetDeployId);
+    try {
+      const res = await apiRequest(
+        `/deploys/services/${encodeURIComponent(serviceId)}/${encodeURIComponent(targetDeployId)}/cancel`,
+        { method: "POST" }
+      );
+      addToast("Deploy canceled on Render", { type: "info" });
+      if (res.data && selectedDeploy?.id === targetDeployId) {
+        setSelectedDeploy(res.data);
+      }
+      await loadDeploys();
+    } catch (err) {
+      addToast(err.message || "Failed to cancel deploy", { type: "error" });
+    } finally {
+      setCancelingId(null);
+    }
+  };
 
   const loadDeploys = useCallback(async () => {
     setError("");
@@ -313,12 +333,30 @@ export const ServiceDeploysPage = () => {
           style={{
             borderColor: "rgba(59, 130, 246, 0.35)",
             background: "rgba(59, 130, 246, 0.12)",
-            color: "var(--color-status-cold-start)"
+            color: "var(--color-status-cold-start)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap"
           }}
         >
-          <strong>Deployment in progress:</strong>{" "}
-          {activeDeploy ? `Deploy ${activeDeploy.id} is currently ${activeDeploy.status}. ` : ""}
-          You cannot trigger a new deployment until the current deploy finishes (auto-refreshing every 5s).
+          <span>
+            <strong>Deployment in progress:</strong>{" "}
+            {activeDeploy ? `Deploy ${activeDeploy.id} is currently ${activeDeploy.status}. ` : ""}
+            You cannot trigger a new deployment until the current deploy finishes (auto-refreshing every 5s).
+          </span>
+          {activeDeploy && serviceInfo?.type !== "cron_job" && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              disabled={cancelingId === activeDeploy.id}
+              onClick={() => handleCancelDeploy(activeDeploy.id)}
+            >
+              <XCircle size={13} aria-hidden="true" />
+              {cancelingId === activeDeploy.id ? "Canceling..." : "Cancel Deploy"}
+            </button>
+          )}
         </div>
       )}
 
@@ -509,7 +547,18 @@ export const ServiceDeploysPage = () => {
                     )}
                   </td>
                   <td>
-                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                      {IN_PROGRESS_STATUSES.has(deploy.status) && serviceInfo?.type !== "cron_job" && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          disabled={cancelingId === deploy.id}
+                          onClick={() => handleCancelDeploy(deploy.id)}
+                        >
+                          <XCircle size={14} aria-hidden="true" />
+                          <span>{cancelingId === deploy.id ? "Canceling..." : "Cancel"}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={`btn btn-sm ${isSelected ? "btn-primary" : "btn-secondary"}`}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, RefreshCw, Rocket } from "lucide-react";
+import { ArrowLeft, Eye, RefreshCw, Rocket, XCircle } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { StatusBadge } from "../components/StatusBadge";
 import {
@@ -43,6 +43,26 @@ export const DeployDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [triggering, setTriggering] = useState(false);
+  const [cancelingId, setCancelingId] = useState(null);
+
+  const handleCancelDeploy = async (targetDeployId) => {
+    setCancelingId(targetDeployId);
+    try {
+      const res = await apiRequest(
+        `/deploys/services/${encodeURIComponent(serviceId)}/${encodeURIComponent(targetDeployId)}/cancel`,
+        { method: "POST" }
+      );
+      addToast("Deploy canceled on Render", { type: "info" });
+      if (res.data && targetDeployId === deployId) {
+        setDeploy(res.data);
+      }
+      await loadData();
+    } catch (err) {
+      addToast(err.message || "Failed to cancel deploy", { type: "error" });
+    } finally {
+      setCancelingId(null);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setError("");
@@ -161,6 +181,17 @@ export const DeployDetailPage = () => {
               <RefreshCw size={15} aria-hidden="true" />
               Refresh
             </button>
+            {IN_PROGRESS_STATUSES.has(deploy.status) && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={cancelingId === deploy.id}
+                onClick={() => handleCancelDeploy(deploy.id)}
+              >
+                <XCircle size={15} aria-hidden="true" />
+                {cancelingId === deploy.id ? "Canceling..." : "Cancel Deploy"}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"
@@ -323,7 +354,18 @@ export const DeployDetailPage = () => {
                   )}
                 </td>
                 <td>
-                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                    {IN_PROGRESS_STATUSES.has(item.status) && (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        disabled={cancelingId === item.id}
+                        onClick={() => handleCancelDeploy(item.id)}
+                      >
+                        <XCircle size={14} aria-hidden="true" />
+                        <span>{cancelingId === item.id ? "Canceling..." : "Cancel"}</span>
+                      </button>
+                    )}
                     <Link
                       to={`/deploys/${encodeURIComponent(serviceId)}/${encodeURIComponent(item.id)}`}
                       className={`btn btn-sm ${isSelected ? "btn-primary" : "btn-secondary"}`}

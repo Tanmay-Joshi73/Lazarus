@@ -146,6 +146,18 @@ const monitorSchema = new mongoose.Schema(
             ref: "IntegrationKey",
             default: null
         },
+        renderResumeAuthorized: {
+            type: Boolean,
+            default: false
+        },
+        renderServiceStatus: {
+            type: String,
+            default: null
+        },
+        renderServiceVerifiedAt: {
+            type: Date,
+            default: null
+        },
         autoHealingAttemptCount: {
             type: Number,
             default: 0,

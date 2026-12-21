@@ -12,7 +12,9 @@ const {
     executeAutoHealing,
     inspectMonitorServiceForHeal,
     verifyPingAndResumeMonitoring,
-    declineSuspendedServiceConfirmation
+    declineSuspendedServiceConfirmation,
+    authorizeAndResumeForSetup,
+    consumeSetupResumeAuthorization
 } = require("../services/autoHealing.service");
 const { RequestValidationError } = require("../../utls/request.validator");
 const { AppError } = require("../utils/errors");
@@ -103,6 +105,8 @@ const enforceRenderOwnershipIfRequested = async ({
             "SERVICE_URL_MISMATCH"
         );
     }
+
+    return ownership;
 };
 
 const createMonitor = async (req, res) => {
@@ -119,7 +123,7 @@ const createMonitor = async (req, res) => {
 
         const normalizedUrl = validateAndNormalizeUrl(parsed.data.url);
 
-        await enforceRenderOwnershipIfRequested({
+        const ownership = await enforceRenderOwnershipIfRequested({
             userId: req.user._id,
             url: normalizedUrl,
             autoHealingEnabled: parsed.data.autoHealingEnabled,
@@ -127,13 +131,25 @@ const createMonitor = async (req, res) => {
             integrationKeyId: parsed.data.integrationKeyId
         });
 
+        const resolvedServiceId =
+            parsed.data.renderServiceId || ownership?.renderServiceId || null;
+        const setupResumeAuthorized =
+            Boolean(parsed.data.autoHealingEnabled && resolvedServiceId) &&
+            consumeSetupResumeAuthorization(req.user._id, resolvedServiceId);
+
         const result = await monitorService.createMonitor({
             userId: req.user._id,
             data: {
                 ...parsed.data,
                 url: normalizedUrl,
                 autoHealingEnabled: parsed.data.autoHealingEnabled,
-                autoHealingStatusCodes: parsed.data.autoHealingStatusCodes
+                autoHealingStatusCodes: parsed.data.autoHealingStatusCodes,
+                renderServiceId: resolvedServiceId,
+                integrationKeyId:
+                    parsed.data.integrationKeyId || ownership?.integrationKeyId || null,
+                renderResumeAuthorized: setupResumeAuthorized,
+                renderServiceStatus: ownership?.serviceStatus || null,
+                renderServiceVerifiedAt: ownership ? new Date() : null
             }
         });
 
@@ -417,6 +433,26 @@ const verifyHealPing = async (req, res) => {
     }
 };
 
+const authorizeSetupResume = async (req, res) => {
+    try {
+        const data = await authorizeAndResumeForSetup({
+            userId: req.user._id,
+            monitorId: req.params.id || null,
+            url: req.body?.url || null,
+            renderServiceId: req.body?.renderServiceId || null,
+            integrationKeyId: req.body?.integrationKeyId || null
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: data.message,
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Authorize setup resume");
+    }
+};
+
 module.exports = {
     createMonitor,
     getMonitors,
@@ -430,6 +466,7 @@ module.exports = {
     declineAutoHealingConfirmation,
     triggerManualHeal,
     inspectHealService,
-    verifyHealPing
+    verifyHealPing,
+    authorizeSetupResume
 };
 

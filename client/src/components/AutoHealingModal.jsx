@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, KeyRound, ShieldCheck, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, KeyRound, Loader2, Play, ShieldCheck, X } from "lucide-react";
 
 export const AUTO_HEALING_STATUS_OPTIONS = [
   {
@@ -50,10 +50,33 @@ export const AutoHealingModal = ({
   selectedCodes,
   onToggleEnabled,
   onToggleCode,
+  onAuthorizeResume,
   onSave,
   onCancel,
   submitting = false
 }) => {
+  const [resumeState, setResumeState] = useState("IDLE");
+  const [resumeError, setResumeError] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setResumeState("IDLE");
+      setResumeError("");
+    }
+  }, [isOpen, hostname]);
+
+  const handleAuthorizeResumeClick = async () => {
+    if (!onAuthorizeResume || resumeState === "RESUMING") return;
+    setResumeState("RESUMING");
+    setResumeError("");
+    try {
+      await onAuthorizeResume();
+      setResumeState("ACTIVE");
+    } catch (err) {
+      setResumeState("ERROR");
+      setResumeError(err.message || "Failed to resume Render service");
+    }
+  };
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e) => {
@@ -100,7 +123,12 @@ export const AutoHealingModal = ({
             const isAuthorized = Boolean(ownership?.isAuthorized);
             const reason = ownership?.reason || null;
             const isNoKey = !isAuthorized && reason === "RENDER_KEY_NOT_CONNECTED";
-            const effectiveEnabled = isAuthorized && enabled;
+            const isSuspended =
+              isAuthorized &&
+              (ownership?.isSuspended || ownership?.serviceStatus === "suspended") &&
+              resumeState !== "ACTIVE";
+            const canEnableToggle = isAuthorized && !isSuspended;
+            const effectiveEnabled = canEnableToggle && enabled;
 
             return (
               <>
@@ -211,6 +239,76 @@ export const AutoHealingModal = ({
                   </div>
                 )}
 
+                {/* Suspended service one-time resume authorization */}
+                {isAuthorized && isSuspended && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 8,
+                      background: "rgba(245, 158, 11, 0.1)",
+                      border: "1px solid rgba(245, 158, 11, 0.35)",
+                      marginBottom: 14,
+                      display: "grid",
+                      gap: 10
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, color: "var(--color-status-needs-attention)" }}>
+                      <AlertTriangle size={17} aria-hidden="true" />
+                      {resumeState === "RESUMING"
+                        ? "Resuming Render service & waiting for activation..."
+                        : "Render service suspended · Waiting for user authorization"}
+                    </div>
+                    <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: "0.92rem" }}>
+                      Your Render service is currently suspended. To enable Auto-Healing, Lazarus needs
+                      permission to resume this service. Once authorized, Lazarus can automatically resume
+                      it during future recovery operations without asking you again.
+                    </p>
+                    {resumeError && (
+                      <div className="alert-error" style={{ marginBottom: 0 }}>
+                        {resumeError}
+                      </div>
+                    )}
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={handleAuthorizeResumeClick}
+                        disabled={resumeState === "RESUMING"}
+                      >
+                        {resumeState === "RESUMING" ? (
+                          <>
+                            <Loader2 size={14} className="spin" aria-hidden="true" />
+                            Resuming service...
+                          </>
+                        ) : (
+                          <>
+                            <Play size={14} aria-hidden="true" />
+                            Resume service and enable Auto-Healing
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {isAuthorized && resumeState === "ACTIVE" && (
+                  <div
+                    role="status"
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      background: "rgba(16, 185, 129, 0.12)",
+                      border: "1px solid rgba(16, 185, 129, 0.35)",
+                      marginBottom: 14,
+                      color: "var(--color-status-up)",
+                      fontWeight: 600
+                    }}
+                  >
+                    Render service resumed successfully. Auto-Healing is now enabled.
+                  </div>
+                )}
+
                 {/* Enabled / Disabled Toggle */}
                 <div className="form-group">
                   <span className="form-label">Auto-healing</span>
@@ -219,10 +317,16 @@ export const AutoHealingModal = ({
                       type="button"
                       className={`btn btn-sm ${effectiveEnabled ? "btn-primary" : "btn-secondary"}`}
                       aria-pressed={effectiveEnabled}
-                      disabled={!isAuthorized}
-                      title={!isAuthorized ? "Verify Render service ownership to enable Auto-healing" : undefined}
-                      onClick={() => isAuthorized && onToggleEnabled(true)}
-                      style={{ flex: 1, opacity: !isAuthorized ? 0.5 : 1, cursor: !isAuthorized ? "not-allowed" : "pointer" }}
+                      disabled={!canEnableToggle}
+                      title={
+                        !isAuthorized
+                          ? "Verify Render service ownership to enable Auto-healing"
+                          : isSuspended
+                            ? "Resume the suspended Render service above to enable Auto-healing"
+                            : undefined
+                      }
+                      onClick={() => canEnableToggle && onToggleEnabled(true)}
+                      style={{ flex: 1, opacity: !canEnableToggle ? 0.5 : 1, cursor: !canEnableToggle ? "not-allowed" : "pointer" }}
                     >
                       Enabled
                     </button>

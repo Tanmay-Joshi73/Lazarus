@@ -248,6 +248,14 @@ const resumeRenderService = async (apiKey, serviceId, opts = {}) => {
     );
 };
 
+const cancelRenderDeploy = async (apiKey, serviceId, deployId, opts = {}) => {
+    return renderRequest(
+        apiKey,
+        `/services/${encodeURIComponent(serviceId)}/deploys/${encodeURIComponent(deployId)}/cancel`,
+        { method: "POST", ...opts }
+    );
+};
+
 module.exports = {
     verifyRenderApiKey,
     listRenderServices,
@@ -257,6 +265,7 @@ module.exports = {
     resumeRenderService,
     listRenderDeploys,
     triggerRenderDeploy,
-    retrieveRenderDeploy
+    retrieveRenderDeploy,
+    cancelRenderDeploy
 };
 

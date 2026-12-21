@@ -135,6 +135,8 @@ const validateRenderServiceOwnership = async ({ userId, url, integrationId }) =>
         autoHealingAvailable: true,
         renderServiceId: matchedService.id,
         serviceName: matchedService.name,
+        isSuspended: matchedService.suspended === "suspended",
+        serviceStatus: matchedService.suspended || "not_suspended",
         integrationKeyId: keyDoc._id.toString()
     };
 };

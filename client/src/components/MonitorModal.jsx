@@ -116,9 +116,9 @@ export const MonitorModal = ({ isOpen, onClose, onSubmit, initialMonitor = null 
           : [],
         ...(canEnableHealing && ownership?.renderServiceId
           ? {
-              renderServiceId: ownership.renderServiceId,
-              ...(ownership.integrationKeyId ? { integrationKeyId: ownership.integrationKeyId } : {})
-            }
+            renderServiceId: ownership.renderServiceId,
+            ...(ownership.integrationKeyId ? { integrationKeyId: ownership.integrationKeyId } : {})
+          }
           : {})
       });
       setAutoHealingOpen(false);
@@ -161,7 +161,7 @@ export const MonitorModal = ({ isOpen, onClose, onSubmit, initialMonitor = null 
         const ownership = validateRes.data;
         setRenderOwnership(ownership);
 
-        if (!ownership?.isAuthorized) {
+        if (!ownership?.isAuthorized || ownership?.isSuspended) {
           setAutoHealingEnabled(false);
         }
 
@@ -410,6 +410,29 @@ export const MonitorModal = ({ isOpen, onClose, onSubmit, initialMonitor = null 
         selectedCodes={autoHealingStatusCodes}
         onToggleEnabled={(val) => setAutoHealingEnabled(val)}
         onToggleCode={handleToggleHealingCode}
+        onAuthorizeResume={async () => {
+          const monitorId = initialMonitor?.id || initialMonitor?._id;
+          const endpoint = monitorId
+            ? `/monitors/${monitorId}/auto-healing/authorize-resume`
+            : "/monitors/authorize-render-resume";
+          const res = await apiRequest(endpoint, {
+            method: "POST",
+            body: {
+              url: pendingPayload?.url || url,
+              renderServiceId: renderOwnership?.renderServiceId,
+              integrationKeyId: renderOwnership?.integrationKeyId
+            }
+          });
+          setRenderOwnership((prev) => ({
+            ...(prev || {}),
+            isAuthorized: true,
+            isSuspended: false,
+            serviceStatus: res.data?.serviceStatus || "not_suspended",
+            renderServiceId: res.data?.renderServiceId || prev?.renderServiceId,
+            integrationKeyId: res.data?.integrationKeyId || prev?.integrationKeyId
+          }));
+          setAutoHealingEnabled(true);
+        }}
         onSave={handleSaveAutoHealing}
         onCancel={() => setAutoHealingOpen(false)}
         submitting={submitting}

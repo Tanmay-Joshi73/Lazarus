@@ -15,6 +15,9 @@ router.post("/detect-provider", monitorController.detectProvider);
 // POST /api/monitors/validate-render-service
 router.post("/validate-render-service", monitorController.validateRenderService);
 
+// POST /api/monitors/authorize-render-resume
+router.post("/authorize-render-resume", monitorController.authorizeSetupResume);
+
 // POST /api/monitors
 router.post("/", monitorController.createMonitor);
 
@@ -44,6 +47,9 @@ router.post("/:id/auto-healing/heal", monitorController.triggerManualHeal);
 
 // POST /api/monitors/:id/auto-healing/verify-ping
 router.post("/:id/auto-healing/verify-ping", monitorController.verifyHealPing);
+
+// POST /api/monitors/:id/auto-healing/authorize-resume
+router.post("/:id/auto-healing/authorize-resume", monitorController.authorizeSetupResume);
 
 // POST /api/monitors/:id/auto-healing/deployments/:deploymentId/decline
 router.post(
