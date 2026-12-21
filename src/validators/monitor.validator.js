@@ -54,7 +54,14 @@ const createMonitorSchema = z.object({
         .min(1, "autoPauseThreshold must be at least 1")
         .max(100, "autoPauseThreshold cannot exceed 100")
         .optional()
-        .default(6)
+        .default(6),
+    autoHealingEnabled: z.boolean().optional().default(false),
+    autoHealingStatusCodes: z
+        .array(z.number().int().min(100).max(599))
+        .optional()
+        .default([]),
+    renderServiceId: z.string().trim().optional(),
+    integrationKeyId: z.string().trim().optional()
 });
 
 const updateMonitorSchema = z
@@ -101,7 +108,13 @@ const updateMonitorSchema = z
             .int("autoPauseThreshold must be an integer")
             .min(1, "autoPauseThreshold must be at least 1")
             .max(100, "autoPauseThreshold cannot exceed 100")
-            .optional()
+            .optional(),
+        autoHealingEnabled: z.boolean().optional(),
+        autoHealingStatusCodes: z
+            .array(z.number().int().min(100).max(599))
+            .optional(),
+        renderServiceId: z.string().trim().optional(),
+        integrationKeyId: z.string().trim().optional()
     })
     .refine((data) => Object.keys(data).length > 0, {
         message: "At least one updatable field must be provided"
@@ -112,9 +125,18 @@ const validateAndNormalizeUrl = (rawUrl) => {
     return parsedUrl.href;
 };
 
+const detectProviderSchema = z.object({
+    url: z
+        .string({ required_error: "Monitor URL is required" })
+        .trim()
+        .min(1, "Monitor URL is required"),
+    integrationId: z.string().trim().optional()
+});
+
 module.exports = {
     createMonitorSchema,
     updateMonitorSchema,
+    detectProviderSchema,
     validateAndNormalizeUrl
 };
 

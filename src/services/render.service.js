@@ -131,6 +131,32 @@ const listRenderServices = async (apiKey, { limit = 50, cursor } = {}, opts = {}
     return Array.isArray(data) ? data : [];
 };
 
+/**
+ * Fetches all Render services accessible to an API key across paginated pages.
+ */
+const listAllRenderServices = async (
+    apiKey,
+    { limit = 50, maxPages = 10 } = {},
+    opts = {}
+) => {
+    const all = [];
+    let cursor;
+
+    for (let page = 0; page < maxPages; page++) {
+        const batch = await listRenderServices(apiKey, { limit, cursor }, opts);
+        if (!batch.length) break;
+
+        all.push(...batch);
+        const nextCursor = batch[batch.length - 1]?.cursor;
+        if (!nextCursor || nextCursor === cursor || batch.length < limit) {
+            break;
+        }
+        cursor = nextCursor;
+    }
+
+    return all;
+};
+
 const listRenderDeploys = async (
     apiKey,
     serviceId,
@@ -225,6 +251,7 @@ const resumeRenderService = async (apiKey, serviceId, opts = {}) => {
 module.exports = {
     verifyRenderApiKey,
     listRenderServices,
+    listAllRenderServices,
     retrieveRenderService,
     suspendRenderService,
     resumeRenderService,

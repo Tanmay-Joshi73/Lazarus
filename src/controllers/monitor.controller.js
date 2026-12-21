@@ -1,9 +1,12 @@
 const {
     createMonitorSchema,
     updateMonitorSchema,
+    detectProviderSchema,
     validateAndNormalizeUrl
 } = require("../validators/monitor.validator");
 const monitorService = require("../services/monitor.service");
+const { detectMonitorProvider } = require("../utils/providerDetector.utils");
+const { validateRenderServiceOwnership } = require("../services/renderOwnership.service");
 const { RequestValidationError } = require("../../utls/request.validator");
 const { AppError } = require("../utils/errors");
 
@@ -47,6 +50,54 @@ const handleError = (res, error, context) => {
     });
 };
 
+const enforceRenderOwnershipIfRequested = async ({
+    userId,
+    url,
+    autoHealingEnabled,
+    renderServiceId,
+    integrationKeyId
+}) => {
+    if (!autoHealingEnabled && !renderServiceId && !integrationKeyId) {
+        return;
+    }
+
+    const ownership = await validateRenderServiceOwnership({
+        userId,
+        url,
+        integrationId: integrationKeyId
+    });
+
+    if (!ownership.isRenderService) {
+        throw new AppError(
+            "Auto-healing is only available for verified Render services",
+            400,
+            "SERVICE_NOT_ACCESSIBLE"
+        );
+    }
+
+    if (!ownership.isAuthorized) {
+        const statusCode =
+            ownership.reason === "RENDER_API_RATE_LIMITED"
+                ? 429
+                : ownership.reason === "RENDER_API_UNAVAILABLE"
+                  ? 503
+                  : 403;
+        throw new AppError(
+            "Render service ownership could not be verified with your connected Render API key",
+            statusCode,
+            ownership.reason || "SERVICE_NOT_ACCESSIBLE"
+        );
+    }
+
+    if (renderServiceId && renderServiceId !== ownership.renderServiceId) {
+        throw new AppError(
+            "Provided Render service ID does not match the monitored URL",
+            400,
+            "SERVICE_URL_MISMATCH"
+        );
+    }
+};
+
 const createMonitor = async (req, res) => {
     try {
         const parsed = createMonitorSchema.safeParse(req.body);
@@ -60,6 +111,14 @@ const createMonitor = async (req, res) => {
         }
 
         const normalizedUrl = validateAndNormalizeUrl(parsed.data.url);
+
+        await enforceRenderOwnershipIfRequested({
+            userId: req.user._id,
+            url: normalizedUrl,
+            autoHealingEnabled: parsed.data.autoHealingEnabled,
+            renderServiceId: parsed.data.renderServiceId,
+            integrationKeyId: parsed.data.integrationKeyId
+        });
 
         const result = await monitorService.createMonitor({
             userId: req.user._id,
@@ -137,6 +196,28 @@ const updateMonitor = async (req, res) => {
             updates.url = validateAndNormalizeUrl(updates.url);
         }
 
+        if (
+            updates.autoHealingEnabled ||
+            updates.renderServiceId ||
+            updates.integrationKeyId
+        ) {
+            let targetUrl = updates.url;
+            if (!targetUrl) {
+                const existing = await monitorService.getMonitorDetails({
+                    userId: req.user._id,
+                    monitorId: req.params.id
+                });
+                targetUrl = existing.url;
+            }
+            await enforceRenderOwnershipIfRequested({
+                userId: req.user._id,
+                url: targetUrl,
+                autoHealingEnabled: updates.autoHealingEnabled,
+                renderServiceId: updates.renderServiceId,
+                integrationKeyId: updates.integrationKeyId
+            });
+        }
+
         const monitor = await monitorService.updateMonitor({
             userId: req.user._id,
             monitorId: req.params.id,
@@ -185,12 +266,64 @@ const getMonitorDiagnostics = async (req, res) => {
     }
 };
 
+const detectProvider = async (req, res) => {
+    try {
+        const parsed = detectProviderSchema.safeParse(req.body);
+        if (!parsed.success) {
+            return res.status(400).json({
+                success: false,
+                code: "VALIDATION_ERROR",
+                message: parsed.error.issues?.[0]?.message || "Validation failed",
+                errors: parsed.error.issues
+            });
+        }
+
+        const result = detectMonitorProvider(parsed.data.url);
+
+        return res.status(200).json({
+            success: true,
+            data: result
+        });
+    } catch (error) {
+        return handleError(res, error, "Detect provider");
+    }
+};
+
+const validateRenderService = async (req, res) => {
+    try {
+        const parsed = detectProviderSchema.safeParse(req.body);
+        if (!parsed.success) {
+            return res.status(400).json({
+                success: false,
+                code: "VALIDATION_ERROR",
+                message: parsed.error.issues?.[0]?.message || "Validation failed",
+                errors: parsed.error.issues
+            });
+        }
+
+        const data = await validateRenderServiceOwnership({
+            userId: req.user._id,
+            url: parsed.data.url,
+            integrationId: parsed.data.integrationId
+        });
+
+        return res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Validate Render service");
+    }
+};
+
 module.exports = {
     createMonitor,
     getMonitors,
     getMonitorById,
     getMonitorDiagnostics,
     updateMonitor,
-    deleteMonitor
+    deleteMonitor,
+    detectProvider,
+    validateRenderService
 };
 

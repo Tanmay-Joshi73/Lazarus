@@ -365,7 +365,7 @@ export const ServiceDeploysPage = () => {
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                 gap: 14,
-                fontSize: "0.86rem"
+                fontSize: "0.94rem"
               }}
             >
               <div>
@@ -450,7 +450,7 @@ export const ServiceDeploysPage = () => {
 
               return (
                 <>
-                  <td className="mono" style={{ fontSize: "0.8rem", fontWeight: isSelected ? 700 : 400 }}>
+                  <td className="mono" style={{ fontSize: "0.88rem", fontWeight: isSelected ? 700 : 400 }}>
                     <button
                       type="button"
                       onClick={() => retrieveDeploy(deploy.id)}
@@ -478,7 +478,7 @@ export const ServiceDeploysPage = () => {
                   <td>
                     <div
                       style={{
-                        maxWidth: 320,
+                        maxWidth: 480,
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
@@ -489,17 +489,17 @@ export const ServiceDeploysPage = () => {
                       {commitMsg}
                     </div>
                     {commitSha && (
-                      <div className="mono" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                      <div className="mono" style={{ fontSize: "0.84rem", color: "var(--text-muted)" }}>
                         {commitSha}
                       </div>
                     )}
                   </td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                  <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                     <span title={formatDateTime(deploy.startedAt || deploy.createdAt)}>
                       {formatRelativeTime(deploy.startedAt || deploy.createdAt)}
                     </span>
                   </td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                  <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                     {deploy.finishedAt ? (
                       <span title={formatDateTime(deploy.finishedAt)}>
                         {formatRelativeTime(deploy.finishedAt)}

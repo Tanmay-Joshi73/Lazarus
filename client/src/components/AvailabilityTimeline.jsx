@@ -90,7 +90,7 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
           gap: 12,
           marginTop: 12,
           fontFamily: "var(--font-mono)",
-          fontSize: "0.7rem",
+          fontSize: "0.82rem",
           color: "var(--text-muted)"
         }}
       >

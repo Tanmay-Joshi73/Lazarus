@@ -217,7 +217,7 @@ export const DeployDetailPage = () => {
       {/* Deploy & Commit Details Card */}
       <Card style={{ marginBottom: 24 }}>
         <CardHeader title="Deploy & Commit Details" subtitle={deploy.id} />
-        <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 12, fontSize: "0.88rem" }}>
+        <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 12, fontSize: "0.95rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 16, borderBottom: "1px solid var(--border)", paddingBottom: 10 }}>
             <span style={{ color: "var(--text-secondary)" }}>Deploy ID</span>
             <span className="mono">{deploy.id}</span>
@@ -278,7 +278,7 @@ export const DeployDetailPage = () => {
 
             return (
               <>
-                <td className="mono" style={{ fontSize: "0.8rem", fontWeight: isSelected ? 700 : 400 }}>
+                <td className="mono" style={{ fontSize: "0.88rem", fontWeight: isSelected ? 700 : 400 }}>
                   {item.id}
                 </td>
                 <td>
@@ -292,7 +292,7 @@ export const DeployDetailPage = () => {
                 <td>
                   <div
                     style={{
-                      maxWidth: 320,
+                      maxWidth: 480,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -303,17 +303,17 @@ export const DeployDetailPage = () => {
                     {commitMsg}
                   </div>
                   {commitSha && (
-                    <div className="mono" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                    <div className="mono" style={{ fontSize: "0.84rem", color: "var(--text-muted)" }}>
                       {commitSha}
                     </div>
                   )}
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   <span title={formatDateTime(item.startedAt || item.createdAt)}>
                     {formatRelativeTime(item.startedAt || item.createdAt)}
                   </span>
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   {item.finishedAt ? (
                     <span title={formatDateTime(item.finishedAt)}>
                       {formatRelativeTime(item.finishedAt)}

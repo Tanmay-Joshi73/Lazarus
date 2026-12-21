@@ -219,7 +219,7 @@ export const IncidentDetailPage = () => {
                 <div className="stat-label" style={{ marginBottom: 4 }}>
                   Recommended next step
                 </div>
-                <div style={{ fontSize: "0.9rem" }}>{nextStep}</div>
+                <div style={{ fontSize: "0.96rem" }}>{nextStep}</div>
               </div>
             </div>
           </Card>
@@ -264,13 +264,13 @@ export const IncidentDetailPage = () => {
                       >
                         <IconComp size={11} />
                       </span>
-                      <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{ev.title}</div>
+                      <div style={{ fontWeight: 600, fontSize: "0.96rem" }}>{ev.title}</div>
                       {ev.detail && (
-                        <div style={{ fontSize: "0.84rem", color: "var(--text-secondary)", marginTop: 2 }}>
+                        <div style={{ fontSize: "0.92rem", color: "var(--text-secondary)", marginTop: 2 }}>
                           {ev.detail}
                         </div>
                       )}
-                      <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>
+                      <div style={{ fontSize: "0.86rem", color: "var(--text-muted)", marginTop: 4 }}>
                         {formatDateTime(ev.timestamp)}
                       </div>
                     </li>
@@ -316,7 +316,7 @@ export const IncidentDetailPage = () => {
               <div className="stat-label" style={{ marginBottom: 4 }}>
                 Target URL
               </div>
-              <div className="mono" style={{ fontSize: "0.84rem", wordBreak: "break-all", color: "var(--text-secondary)" }}>
+              <div className="mono" style={{ fontSize: "0.92rem", wordBreak: "break-all", color: "var(--text-secondary)" }}>
                 {incident.monitorUrl || "—"}
               </div>
             </div>

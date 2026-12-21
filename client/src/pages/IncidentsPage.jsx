@@ -127,10 +127,10 @@ export const IncidentsPage = () => {
                     <div className="url-cell mono">{inc.monitorUrl}</div>
                   </td>
                   <td>{inc.cause}</td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                  <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                     {formatDateTime(inc.startedAt)}
                   </td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                  <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                     {inc.resolvedAt ? formatDateTime(inc.resolvedAt) : "—"}
                   </td>
                   <td className="mono">{formatDuration(inc.duration)}</td>

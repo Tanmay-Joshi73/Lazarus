@@ -9,6 +9,12 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
+// POST /api/monitors/detect-provider
+router.post("/detect-provider", monitorController.detectProvider);
+
+// POST /api/monitors/validate-render-service
+router.post("/validate-render-service", monitorController.validateRenderService);
+
 // POST /api/monitors
 router.post("/", monitorController.createMonitor);
 

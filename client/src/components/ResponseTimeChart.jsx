@@ -48,7 +48,7 @@ const CustomTooltip = ({ active, payload }) => {
         borderRadius: 6,
         fontFamily: "var(--font-mono)",
         padding: "10px 14px",
-        fontSize: "0.82rem",
+        fontSize: "0.9rem",
         color: "#ededed"
       }}
     >
@@ -126,14 +126,14 @@ export const ResponseTimeChart = ({
             dataKey="timestamp"
             tickFormatter={formatTick}
             stroke="#525252"
-            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 12 }}
             tickLine={false}
             axisLine={{ stroke: "#1f1f1f" }}
             minTickGap={32}
           />
           <YAxis
             orientation="right"
-            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 12 }}
             tickLine={false}
             axisLine={false}
             width={56}
@@ -145,7 +145,7 @@ export const ResponseTimeChart = ({
               x={line.x}
               stroke={line.color}
               strokeDasharray="3 3"
-              label={{ value: line.label, position: "insideTopRight", fill: line.color, fontSize: 10 }}
+              label={{ value: line.label, position: "insideTopRight", fill: line.color, fontSize: 12 }}
             />
           ))}
           <Area

@@ -337,7 +337,7 @@ export const MonitorDetailPage = () => {
             <select
               id="analytics-range-select"
               className="form-select"
-              style={{ width: 150, height: 28, fontSize: "0.78rem" }}
+              style={{ width: 165, height: 32, fontSize: "0.86rem" }}
               value={range}
               onChange={(e) => setRange(e.target.value)}
             >
@@ -740,7 +740,7 @@ export const MonitorDetailPage = () => {
               <ul
                 style={{
                   paddingLeft: 18,
-                  fontSize: "0.9rem",
+                  fontSize: "0.96rem",
                   color: "var(--text-primary)",
                   display: "grid",
                   gap: 6
@@ -764,7 +764,7 @@ export const MonitorDetailPage = () => {
                   What happened
                 </div>
                 <div style={{ fontWeight: 600, marginBottom: 4 }}>{report.title}</div>
-                <div style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+                <div style={{ fontSize: "0.94rem", color: "var(--text-secondary)" }}>
                   {report.description}
                 </div>
               </div>
@@ -777,7 +777,7 @@ export const MonitorDetailPage = () => {
                   <ul
                     style={{
                       paddingLeft: 18,
-                      fontSize: "0.87rem",
+                      fontSize: "0.94rem",
                       color: "var(--text-primary)",
                       display: "grid",
                       gap: 4
@@ -788,7 +788,7 @@ export const MonitorDetailPage = () => {
                     ))}
                   </ul>
                 ) : (
-                  <p style={{ fontSize: "0.87rem", color: "var(--text-secondary)" }}>
+                  <p style={{ fontSize: "0.94rem", color: "var(--text-secondary)" }}>
                     No supporting facts recorded yet.
                   </p>
                 )}

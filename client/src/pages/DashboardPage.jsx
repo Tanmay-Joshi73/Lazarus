@@ -413,7 +413,7 @@ export const DashboardPage = () => {
                       <span className="badge badge-muted">0</span>
                     )}
                   </td>
-                  <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                  <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <span title={exactTime}>{formatRelativeTime(monitor.lastCheckedAt)}</span>
                       {stale && (
