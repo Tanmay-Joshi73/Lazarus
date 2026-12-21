@@ -1,266 +1,279 @@
+<div align="center">
+
+<img src="client/public/logo.svg" alt="Lazarus logo" width="72" />
+
 # Lazarus Monitor
 
-### Monitor. Diagnose. Recover.
+**Monitor. Diagnose. Recover.**
 
-**An intelligent uptime monitoring platform that doesn't just detect failures — it understands them and helps recover your services.**
+Uptime monitoring that explains *why* a service failed, and can bring it back.
 
-Lazarus Monitor is a full-stack MERN application that continuously monitors API endpoints, tracks response times and availability, diagnoses failures, and provides controlled auto-healing for user-owned Render services.
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-7%2B-47A248?logo=mongodb&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
 
-    ![alt text](image.png)
+[Features](#features) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Quick start](#quick-start) · [API](#api-overview) · [Architecture](#architecture)
+
+<img src="docs/screenshots/monitors-overview.png" alt="Lazarus Monitor overview: summary cards and an endpoints table with status, latency, strategy and open incidents" width="100%" />
+
+</div>
 
 ---
 
-## 01. Overview
+## Why Lazarus?
 
-Traditional uptime monitoring tools tell developers when an application goes down. However, they often leave the most important questions unanswered:
+Most uptime tools tell you a service is **down**. Lazarus also tells you:
 
-- Why did the service fail?
-- Is the failure temporary or persistent?
-- Is the problem related to DNS, SSL, hosting, or the application?
-- Can the service recover without manual intervention?
+- **What broke.** DNS, domain, hosting, SSL, HTTP, network or application.
+- **How it is failing.** Persistent, intermittent, recurring or getting worse.
+- **What to do next.** Observed facts, the likely cause and recommended actions.
+- **Whether it can recover by itself.** It can resume or redeploy Render services with safety guards.
 
-**Lazarus Monitor addresses these problems** through intelligent monitoring, deterministic diagnostics, adaptive scheduling, and controlled service recovery.
+---
 
-It transforms traditional UP/DOWN monitoring into a more complete service reliability platform.
+## Features
 
-## 02. Features
+| | Capability | Highlights |
+|---|---|---|
+| 📡 | **Endpoint monitoring** | HTTP/HTTPS probes, intervals from 10 s to 24 h, expected status codes, full probe history with TTL retention |
+| 🧠 | **Failure diagnostics** | Deterministic, rule-based engine (no LLMs) with 7 failure categories and RDAP domain-expiry checks |
+| ⏱️ | **Adaptive scheduling** | Exponential backoff (capped at 30 min), honours `Retry-After`, auto-pauses repeatedly failing monitors |
+| 📊 | **Analytics** | Avg / Min / Max / **P95 / P99** latency, latency histogram, availability timeline, incident history |
+| 🚀 | **Render integration** | List services and deploys; trigger or cancel deploys; suspend or resume services |
+| 🩺 | **Controlled auto-healing** | Ownership-verified resume and redeploy, attempt limits, post-recovery health check |
+| 🔐 | **Security** | JWT auth, bcrypt, AES-256-GCM key encryption, SSRF protection, CORS allowlist, log redaction |
 
-### Endpoint Monitoring
-- Monitor HTTP/HTTPS endpoints at configurable intervals.
-- Track response times, latency, status codes, and availability.
-- Configure expected HTTP status codes.
-- Maintain historical probe records.
-- Automatically track service incidents.
+---
 
-### Intelligent Diagnostics
-- Classifies failures into seven categories: DNS, DOMAIN, HOSTING, SSL, HTTP, NETWORK, and APPLICATION.
-- Uses a deterministic, rule-based diagnostic engine.
-- Generates likely diagnoses, observed facts, and recommended actions.
-- Detects persistent, intermittent, recurring, and progressively degrading failures.
+## Screenshots
 
-### Adaptive Scheduling
-- Implements exponential backoff for repeated failures.
-- Respects the `Retry-After` response header.
-- Automatically pauses monitors experiencing repeated failures.
-- Avoids unnecessary requests to permanently broken endpoints.
+### 📊 Monitor analytics
 
-### Performance Analytics
-- Average, minimum, and maximum response times.
-- P95 and P99 latency measurements.
-- Uptime and downtime statistics.
-- Latency distribution and availability timelines.
-- Historical incident analytics.
+Uptime, failure count, downtime and Min / Avg / P95 / P99 / Max latency for each monitor. Click any uptime bar or latency point to inspect that check. In this example the monitor was auto-paused after repeated identical failures.
 
-### Render Integration
-- Securely connect Render accounts through API keys.
-- View connected services and deployment history.
-- Trigger and cancel deployments.
-- Suspend and resume services.
-- Manage Render services directly through the dashboard.
+<img src="docs/screenshots/monitor-detail.png" alt="Monitor detail page with uptime and latency percentile cards, an uptime bar chart and a latency chart" width="100%" />
 
-### Controlled Auto-Healing
-- Detects eligible Render service failures.
-- Verifies ownership before recovery operations.
-- Supports authorized service resumption and redeployment.
-- Enforces automatic recovery attempt limits.
-- Verifies service health after recovery.
+### 🧠 Probe diagnostics
 
-## 03. Auto-Healing Workflow
+Each probe records its status code, response time, failure category, failure code and a confidence level.
 
-One of Lazarus Monitor's most important capabilities is its controlled auto-healing mechanism.
+<img src="docs/screenshots/probe-inspector.png" alt="Probe Check Details panel showing an HTTP 404 classified as HTTP / NOT_FOUND with HIGH confidence" width="100%" />
 
-Instead of blindly redeploying a failed service, Lazarus evaluates the failure, verifies service ownership, checks recovery limits, and verifies the result.
+### 🚀 Render deploys
+
+See every connected Render service. Suspend or resume it, or open its deploy history.
+
+<img src="docs/screenshots/render-deploys.png" alt="Deploys page listing connected Render services with Live or Suspended status and Suspend, Resume and View Deploys actions" width="100%" />
+
+---
+
+## How it works
+
+### Auto-healing flow
+
+Lazarus does not redeploy blindly. Every recovery passes these checks first:
 
 ```mermaid
 flowchart TD
-    A["Endpoint Probe Fails"] --> B{"Auto-Healing Enabled?"}
-    B -- No --> C["Adaptive Backoff / Auto-Pause"]
-    B -- Yes --> D{"Render Ownership Verified?"}
-    D -- No --> E["Recovery Blocked"]
-    D -- Yes --> F{"Recovery Limit Available?"}
-    F -- No --> G["Stop Recovery Attempts"]
-    F -- Yes --> H{"Service Suspended?"}
-    H -- Yes --> I["Check Resume Authorization"]
-    I --> J["Resume Service"]
-    H -- No --> K["Trigger Redeployment"]
-    J --> K
-    K --> L["Verify Service Health"]
-    L --> M["Resolve Incident"]
+    A([Probe fails]) --> B{Auto-healing<br/>enabled?}
+    B -- No --> C[Adaptive backoff<br/>or auto-pause]
+    B -- Yes --> D{Render ownership<br/>verified?}
+    D -- No --> E[⛔ Recovery blocked]
+    D -- Yes --> F{Attempts left<br/>in 30-min window?}
+    F -- No --> G[⛔ Stop recovering]
+    F -- Yes --> H{Service<br/>suspended?}
+    H -- Yes --> I[Check resume authorization] --> J[Resume service] --> K
+    H -- No --> K[Trigger redeploy]
+    K --> L[Verify service health]
+    L --> M([✅ Resolve incident])
+
+    classDef ok fill:#0f5132,stroke:#198754,color:#fff;
+    classDef stop fill:#58151c,stroke:#dc3545,color:#fff;
+    class M ok;
+    class E,G stop;
 ```
 
-### Recovery Safety Mechanisms
-
-| Mechanism | Purpose |
+| Safeguard | What it does |
 |---|---|
-| Ownership verification | Prevents recovery of services not owned by the connected account. |
-| Resume authorization | Requires explicit authorization before resuming suspended services. |
-| Attempt limits | Maximum 3 automatic deployments within 30 minutes. |
-| Healthy-monitor guard | Prevents unnecessary recovery operations on healthy services. |
-| Wake-up verification | Checks that the service actually becomes available after deployment. |
-| Deployment audit trail | Records manual and automatic deployment activity. |
+| Ownership verification | Only acts on services owned by the connected Render account |
+| Resume authorization | Suspended services need explicit approval before they are resumed |
+| Attempt limit | At most **3** automatic recoveries in a **30-minute** window |
+| Healthy-monitor guard | Never acts on a monitor that is currently healthy |
+| Wake-up verification | Confirms the service responds after the deploy |
+| Audit trail | Records every manual and automatic deployment |
 
-## 04. Screenshots
+### Failure categories
 
-Explore the Lazarus Monitor interface and its main capabilities.
+`DNS` · `DOMAIN` · `HOSTING` · `SSL` · `HTTP` · `NETWORK` · `APPLICATION`
 
-| Dashboard | Monitor Details |
-|---|---|
-| ![Dashboard](docs/screenshots/monitors.png) | ![Monitor Details](docs/screenshots/monitor-detail.png) |
+Each incident gets a diagnostic report with the **observed facts**, the **likely diagnosis**, a **confidence** level and **recommended actions**.
 
-| Incident Management | Render Integration |
-|---|---|
-| ![Incidents](docs/screenshots/incidents.png) | ![Integrations](docs/screenshots/integrations.png) |
+---
 
-| Auto-Healing |
-|---|
-| ![Auto-Healing](docs/screenshots/auto-healing.png) |
-
-**Demo Video:** [Watch Lazarus Monitor in Action](YOUR_DEMO_VIDEO_LINK)
-
-## 05. Technology & Architecture
-
-Lazarus Monitor is built using the MERN stack, with additional infrastructure and security technologies.
-
-| Layer | Technologies |
-|---|---|
-| Frontend | React 19, Vite 6 |
-| Backend | Node.js, Express 5 |
-| Database | MongoDB 7+, Mongoose |
-| Authentication | JWT, bcryptjs |
-| Security | AES-256-GCM, Zod, ipaddr.js |
-| Analytics | MongoDB Aggregation Pipelines, Recharts |
-| Infrastructure | Docker, Docker Compose, Nginx |
-| Hosting | Vercel, Civo VPS, MongoDB Atlas |
-| Testing | Node.js Built-in Test Runner |
-
-### High-Level Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-    U["User"] --> FE["React Dashboard"]
-    FE -->|"HTTPS"| NG["Nginx Reverse Proxy"]
-    NG --> BE["Node.js / Express API"]
-    BE --> DB[("MongoDB Atlas")]
-    BE --> P["Monitoring Scheduler"]
-    P --> T["External API Endpoints"]
-    BE --> R["Render API"]
+    U((User)) --> FE["⚛️ React dashboard<br/><sub>Vercel</sub>"]
+    FE -- HTTPS --> NG["🛡️ Nginx<br/><sub>Civo VPS</sub>"]
+    NG --> BE["🟢 Express API<br/><sub>Docker</sub>"]
+    BE --> DB[("🍃 MongoDB Atlas")]
+    BE --> S["⏱️ Scheduler"]
+    S -- probes --> T["🌐 Monitored endpoints"]
+    BE -- API key --> R["🚀 Render API"]
 ```
 
-The backend runs in a Docker container on a Civo VPS, with Nginx handling reverse proxying and HTTPS. The frontend is deployed on Vercel, and MongoDB Atlas provides persistent database storage.
+| Layer | Stack |
+|---|---|
+| Frontend | React 19, Vite 6, React Router 7, Recharts, Lucide |
+| Backend | Node.js 22, Express 5, Morgan |
+| Database | MongoDB 7+ via Mongoose (aggregations, TTL and partial unique indexes) |
+| Auth & validation | JWT, bcryptjs, Zod, ipaddr.js |
+| Infrastructure | Docker (multi-stage, non-root), Docker Compose, Nginx |
+| Hosting | Vercel · Civo VPS · MongoDB Atlas |
+| Testing | Node.js built-in test runner (`node:test`) |
 
-For detailed architecture, internal components, and database design, see **[Architecture Documentation](docs/ARCHITECTURE.md)**.
+<details>
+<summary><b>📁 Project structure</b></summary>
 
-## 06. Installation & Setup
+```text
+Lazarus-v2/
+├── server.js                 # Entry point: DB connect, seed, start scheduler
+├── src/
+│   ├── app.js                # Express app, CORS, logging, routes
+│   ├── config/               # Database connection
+│   ├── controllers/          # Request handlers
+│   ├── middleware/           # JWT auth
+│   ├── models/               # Mongoose schemas
+│   ├── routes/               # API routes
+│   ├── scheduler/            # Monitor probe scheduler
+│   ├── services/             # Diagnostics, auto-healing, analytics, Render...
+│   ├── utils/                # Encryption, JWT, errors, provider detection
+│   └── validators/           # Zod schemas
+├── utls/                     # SSRF-safe request validation, response limiter
+├── client/                   # React + Vite dashboard
+├── tests/                    # node:test suites
+├── Dockerfile
+└── docker-compose.yml
+```
+
+</details>
+
+---
+
+## Quick start
 
 ### Prerequisites
 
-- Node.js 20 or later.
-- MongoDB 7.0 or later.
-- npm.
-- Optional: Render account and API key for integration features.
+- Node.js **20+** (Docker image uses 22)
+- MongoDB **7.0+** (needed for `$percentile`)
+- *Optional:* a Render API key for integrations and auto-healing
 
-### Clone the Repository
-
-```bash
-git clone YOUR_REPOSITORY_URL
-cd YOUR_REPOSITORY_NAME
-```
-
-### Install Dependencies
+### 1. Clone and install
 
 ```bash
-# Backend dependencies
+git clone https://github.com/Tanmay-Joshi73/Lazarus.git
+cd Lazarus
 npm install
-
-# Frontend dependencies
-cd client
-npm install
-cd ..
+npm --prefix client install
 ```
 
-### Configure Environment Variables
-
-Create the environment files:
+### 2. Configure
 
 ```bash
 cp .env.example .env
 cp client/.env.example client/.env
 ```
 
-Configure the required variables:
+Generate an encryption key:
 
-| Variable | Description |
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+| Variable | Required | Description |
+|---|:---:|---|
+| `MONGODB_URI` | ✅ | MongoDB connection string |
+| `JWT_SECRET` | ✅ | Secret used to sign JWTs |
+| `ENCRYPTION_KEY` | ✅ | 32-byte hex key that encrypts stored Render API keys |
+| `JWT_EXPIRES_IN` | | Token lifetime (default `1d`) |
+| `PORT` | | API port (default `5000`) |
+| `FRONTEND_URL` | | Allowed frontend origin |
+| `CORS_ORIGINS` | | Extra allowed origins, comma-separated |
+| `PROBE_CHECK_TTL_DAYS` | | How long probe history is kept (default `30`) |
+| `VITE_API_BASE_URL` | ✅ | *(client)* API base URL, e.g. `http://localhost:5000` |
+
+> [!WARNING]
+> Never commit `.env` files, API keys or encryption secrets.
+
+### 3. Run
+
+```bash
+npm run dev                 # API on http://localhost:5000
+npm --prefix client run dev # Dashboard on http://localhost:5173
+```
+
+### Or run the API with Docker
+
+```bash
+docker compose up -d --build
+```
+
+The container binds to `127.0.0.1:5000` (meant to sit behind Nginx) and has a `/health` healthcheck.
+
+---
+
+## API overview
+
+All routes are under `/api`. Every route except `auth/register` and `auth/login` needs `Authorization: Bearer <token>`.
+
+| Resource | Endpoints |
 |---|---|
-| `MONGODB_URI` | MongoDB connection string |
-| `JWT_SECRET` | JWT signing secret |
-| `ENCRYPTION_KEY` | 32-byte encryption key in hexadecimal format |
-| `PORT` | Backend server port |
-| `NODE_ENV` | Application environment |
-| `FRONTEND_URL` | Allowed frontend origin |
-| `CORS_ORIGINS` | Additional allowed origins |
-| `PROBE_CHECK_TTL_DAYS` | Probe history retention period |
-| `VITE_API_BASE_URL` | Frontend backend API URL |
+| **Auth** | `POST /auth/register` · `POST /auth/login` · `GET /auth/me` |
+| **Monitors** | `GET` `POST /monitors` · `GET` `PATCH` `DELETE /monitors/:id` · `GET /monitors/:id/diagnostics` |
+| **Probe checks** | `GET /monitors/:id/probe-checks` · `GET /monitors/:id/probe-checks/latest` |
+| **Analytics** | `GET /monitors/:id/analytics/{summary, response-time, latency-distribution, availability, incidents}` |
+| **Incidents** | `GET /incidents` · `GET /incidents/:id` · `GET /incidents/:id/diagnostic` |
+| **Auto-healing** | `POST /monitors/:id/auto-healing/{evaluate, inspect, heal, verify-ping, authorize-resume}` |
+| **Integrations** | `GET` `POST /integrations` · `PATCH` `DELETE /integrations/:id` · `POST /integrations/verify` |
+| **Deploys** | `GET /deploys/services` · `GET` `POST /deploys/services/:serviceId` · `POST /deploys/services/:serviceId/{suspend, resume}` · `POST …/:deployId/cancel` |
+| **Health** | `GET /health` |
 
-**Important:** Never commit `.env` files, credentials, API keys, or encryption secrets to GitHub.
+---
 
-## 07. Security & Testing
-
-### Security
-
-Lazarus Monitor incorporates multiple security mechanisms:
-
-- JWT-based authentication and user-scoped database queries.
-- Password hashing using bcryptjs.
-- SSRF protection against localhost, private IPs, and unsafe redirect targets.
-- AES-256-GCM encryption for stored Render API keys.
-- Backend-side Render service ownership verification.
-- Explicit CORS allowlisting.
-- Sensitive information redaction in request logs.
-
-### Testing
-
-The project uses Node.js's built-in testing framework.
-
-Run the test suite:
+## Testing
 
 ```bash
 npm test
 ```
 
-The tests cover authentication, monitoring, incident management, diagnostics, analytics, Render integration, auto-healing, and platform security.
-
-## 08. Documentation & Author
-
-### Technical Documentation
-
-| Document | Description |
-|---|---|
-| [Architecture](docs/ARCHITECTURE.md) | System architecture, database design, internal components, and implementation details. |
-| [API Reference](docs/API.md) | API endpoints, request parameters, responses, and authentication. |
-| [Deployment Guide](docs/DEPLOYMENT.md) | Production infrastructure, Docker, Civo VPS, Nginx, and HTTPS configuration. |
-
-### Known Limitations
-
-- The monitoring scheduler currently runs inside a single backend process.
-- Automated recovery and deployment management currently support Render.
-- Monitoring checks originate from a single server location.
-- Domain expiration information depends on third-party RDAP lookups.
-- Automatic recovery does not currently support rollback to previous deployments.
-- The dashboard uses polling rather than real-time push updates.
-
-### Author
-
-**Tanmay Santosh Joshi**
-
-Full-Stack Developer | Backend Engineering | System Design
-
-- GitHub: [Your GitHub Profile](YOUR_GITHUB_PROFILE)
-- Contact: YOUR_EMAIL
+There are 14 suites. They cover auth, probes and incidents, the scheduler, failure classification, diagnostics, analytics, Render integration and ownership, deploys, auto-healing decisions, CORS and log redaction.
 
 ---
 
-<p align="center">
-  <strong>Lazarus Monitor</strong>
-  <br/>
-  <em>Because detecting downtime is only the beginning.</em>
-</p>
+## Known limitations
+
+- The scheduler runs in a single backend process, so it does not scale horizontally yet.
+- Probes come from a single region.
+- Auto-healing and deploy management support **Render** only, and there is no rollback.
+- Domain-expiry data depends on third-party RDAP servers.
+- The dashboard polls for updates instead of receiving pushes.
+
+---
+
+## Documentation
+
+Database schemas, services and internals are described in **[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)**.
+
+## Author
+
+**Tanmay Santosh Joshi**, full-stack developer focused on backend engineering and system design.
+
+[![GitHub](https://img.shields.io/badge/GitHub-Tanmay--Joshi73-181717?logo=github)](https://github.com/Tanmay-Joshi73)
+
+---
+
+<p align="center"><sub><b>Lazarus Monitor</b> · <i>Because detecting downtime is only the beginning.</i></sub></p>
