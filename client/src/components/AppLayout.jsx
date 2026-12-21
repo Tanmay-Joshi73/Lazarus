@@ -15,6 +15,7 @@ import {
   X
 } from "lucide-react";
 import { apiRequest } from "../api/client";
+import { Logo } from "./Logo";
 import { useAuth } from "../context/AuthContext";
 import { useSystemStatus } from "../context/SystemStatusContext";
 
@@ -144,9 +145,7 @@ export const AppLayout = () => {
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`} aria-label="Primary sidebar">
         <div className="sidebar-brand">
           <NavLink to="/" className="brand">
-            <span className="brand-icon">
-              <Activity size={15} aria-hidden="true" />
-            </span>
+            <Logo size={26} className="brand-logo" />
             <span>Lazarus</span>
           </NavLink>
           {mobileOpen && (

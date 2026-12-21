@@ -156,6 +156,24 @@ textarea {
   font-weight: 500;
 }
 
+.brand-logo {
+  flex-shrink: 0;
+  display: block;
+}
+
+/* The end dot "beats" softly, like a live check. */
+.brand-logo .logo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-beat 2.4s ease-in-out infinite;
+}
+
+@keyframes logo-beat {
+  0%, 60%, 100% { transform: scale(1); opacity: 1; }
+  70% { transform: scale(1.35); opacity: 0.85; }
+  80% { transform: scale(1); opacity: 1; }
+}
+
 .brand-icon {
   width: 24px;
   height: 24px;
@@ -975,17 +993,114 @@ textarea.form-input {
   overflow: hidden;
 }
 
-.auth-page::before {
-  content: "";
+/* Decorative backdrop: status-matrix corners + heartbeat trace */
+.auth-bg {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 55% 50% at 50% 45%, #000 25%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse 55% 50% at 50% 45%, #000 25%, transparent 75%);
+  overflow: hidden;
   pointer-events: none;
+}
+
+.auth-matrix {
+  position: absolute;
+  width: min(44vw, 470px);
+  height: auto;
+}
+
+/* Each cluster is drawn from its own top-left; flip it into its corner. */
+.auth-matrix-tr {
+  top: -6px;
+  right: -6px;
+  transform: scaleX(-1);
+}
+
+.auth-matrix-bl {
+  bottom: -6px;
+  left: -6px;
+  transform: scaleY(-1);
+}
+
+.auth-cell {
+  fill: #161616;
+  stroke: #232323;
+  stroke-width: 1;
+}
+
+.auth-cell-up {
+  fill: rgba(16, 185, 129, 0.55);
+  stroke: rgba(16, 185, 129, 0.75);
+}
+
+.auth-cell-warn {
+  fill: rgba(245, 158, 11, 0.55);
+  stroke: rgba(245, 158, 11, 0.8);
+}
+
+.auth-cell-down {
+  fill: rgba(244, 63, 94, 0.6);
+  stroke: rgba(244, 63, 94, 0.85);
+}
+
+.auth-cell-pulse {
+  animation: cell-blink 6s ease-in-out infinite;
+}
+
+@keyframes cell-blink {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 1; }
+  55% { opacity: 0.15; }
+  70% { opacity: 1; }
+}
+
+.auth-heartbeat {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 120px;
+  transform: translateY(-50%);
+  overflow: visible;
+}
+
+.auth-heartbeat path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.auth-heartbeat-base {
+  stroke: #1d1d1d;
+  stroke-width: 1.5;
+}
+
+.auth-heartbeat-pulse {
+  stroke: #10b981;
+  stroke-width: 2;
+  stroke-dasharray: 70 930;
+  stroke-dashoffset: 1000;
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.7));
+  animation: heartbeat-travel 7s linear infinite;
+}
+
+@keyframes heartbeat-travel {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Keep the card area calm and the edges soft. */
+.auth-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 340px 300px at 50% 50%, var(--bg-primary) 35%, transparent 100%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(10, 10, 10, 0.6) 100%);
+}
+
+@media (max-width: 640px) {
+  .auth-matrix {
+    width: 70vw;
+    opacity: 0.6;
+  }
 }
 
 .auth-card {
@@ -1011,10 +1126,8 @@ textarea.form-input {
   font-size: 1.05rem;
 }
 
-.auth-header .brand-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+.auth-header .brand-logo {
+  filter: drop-shadow(0 8px 24px rgba(34, 211, 238, 0.18));
 }
 
 .auth-header .page-title {
