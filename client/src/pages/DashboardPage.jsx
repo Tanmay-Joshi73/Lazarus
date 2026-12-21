@@ -36,7 +36,7 @@ import { formatDateTime, formatRelativeTime } from "../utils/format";
 const MONITOR_COLUMNS = [
   { key: "monitor", label: "Monitor" },
   { key: "status", label: "Status" },
-  { key: "uptime", label: "Uptime % (24h)" },
+  { key: "uptime", label: "Uptime (24h)" },
   { key: "latency", label: "Latency" },
   { key: "interval", label: "Interval" },
   { key: "strategy", label: "Strategy" },
@@ -44,6 +44,24 @@ const MONITOR_COLUMNS = [
   { key: "checked", label: "Last checked" },
   { key: "actions", label: "Actions", align: "right" }
 ];
+
+const UptimeCell = ({ value }) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) {
+    return <span className="mono" style={{ color: "var(--text-muted)" }}>—</span>;
+  }
+  const pct = Math.max(0, Math.min(100, Number(value)));
+  const tone = pct >= 99 ? "uptime-good" : pct >= 95 ? "uptime-warn" : "uptime-bad";
+  const label = pct === 100 || pct === 0 ? `${pct}%` : `${pct.toFixed(2)}%`;
+
+  return (
+    <span className={`uptime-cell ${tone}`} title={`${label} of checks succeeded in the last 24 hours`}>
+      {label}
+      <span className="uptime-meter" aria-hidden="true">
+        <span style={{ width: `${pct}%` }} />
+      </span>
+    </span>
+  );
+};
 
 const getEffectiveStatus = (monitor) => {
   if (monitor.isActive === false && monitor.currentStatus !== "NEEDS_ATTENTION") {
@@ -81,6 +99,7 @@ export const DashboardPage = () => {
   const { reportMonitors } = useSystemStatus();
 
   const [monitors, setMonitors] = useState([]);
+  const [uptimeById, setUptimeById] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkingId, setCheckingId] = useState(null);
@@ -110,6 +129,20 @@ export const DashboardPage = () => {
       const list = res.data || [];
       setMonitors(list);
       reportMonitors(list);
+
+      // The list endpoint carries no uptime figure, so fill the column from each
+      // monitor's 24h analytics summary. Failures just leave that cell as "—".
+      const entries = await Promise.all(
+        list.map(async (monitor) => {
+          try {
+            const summary = await apiRequest(`/monitors/${monitor.id}/analytics/summary?range=24h`);
+            return [monitor.id, summary?.data?.uptimePercentage ?? null];
+          } catch {
+            return [monitor.id, null];
+          }
+        })
+      );
+      setUptimeById(Object.fromEntries(entries));
     } catch (err) {
       setError(err.message || "Failed to load monitors");
     } finally {
@@ -394,15 +427,13 @@ export const DashboardPage = () => {
                   <td>
                     <StatusBadge status={effectiveStatus} />
                   </td>
-                  <td className="mono">
-                    {monitor.uptime24h !== undefined && monitor.uptime24h !== null
-                      ? `${monitor.uptime24h}%`
-                      : "—"}
+                  <td>
+                    <UptimeCell value={uptimeById[monitor.id] ?? monitor.uptime24h} />
                   </td>
-                  <td className="mono">
+                  <td className="mono cell-nowrap">
                     {monitor.lastResponseTime !== null ? `${monitor.lastResponseTime} ms` : "—"}
                   </td>
-                  <td>{monitor.interval}s</td>
+                  <td className="mono">{monitor.interval}s</td>
                   <td>
                     <span className={strategy.className}>{strategy.label}</span>
                   </td>

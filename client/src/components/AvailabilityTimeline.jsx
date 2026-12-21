@@ -7,6 +7,8 @@ const OUTCOME_COLORS = {
   cold_start: "#3b82f6"
 };
 
+const MIN_SLOTS = 40;
+
 const getBarOutcome = (item) => {
   const status = String(item.status || "").toUpperCase();
   if (status === "COLD_START") return "cold_start";
@@ -29,18 +31,16 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
     );
   }
 
+  // Keep a stable strip of slots: with only a few checks, bars stay slim and
+  // sit on the right (newest), and the unused history shows as empty slots.
+  const emptySlots = Math.max(0, MIN_SLOTS - timeline.length);
+
   return (
     <div style={{ padding: "8px var(--gutter) 20px" }}>
-      <div
-        style={{
-          display: "flex",
-          gap: 2,
-          alignItems: "stretch",
-          height: 150,
-          width: "100%",
-          overflow: "hidden"
-        }}
-      >
+      <div className="uptime-strip">
+        {Array.from({ length: emptySlots }, (_, i) => (
+          <span key={`empty-${i}`} className="uptime-slot is-empty" aria-hidden="true" />
+        ))}
         {timeline.map((item) => {
           const outcome = getBarOutcome(item);
           const bg = OUTCOME_COLORS[outcome] || "#374151";
@@ -59,23 +59,8 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
               title={titleLines.join("\n")}
               aria-label={titleLines.join(", ")}
               onClick={() => onSelectProbe && onSelectProbe(item)}
-              style={{
-                flex: "1 1 0",
-                minWidth: 0,
-                background: bg,
-                border: "none",
-                borderRadius: 1,
-                padding: 0,
-                opacity: 0.85,
-                transition: "transform 0.1s ease, opacity 0.1s ease"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.opacity = "1";
-                
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.opacity = "0.85";
-              }}
+              className="uptime-slot"
+              style={{ background: bg }}
             />
           );
         })}
@@ -94,8 +79,20 @@ export const AvailabilityTimeline = ({ timeline, loading, onSelectProbe }) => {
           color: "var(--text-muted)"
         }}
       >
-        <span>{new Date(timeline[0].timestamp).toLocaleString()}</span>
-        <span>{new Date(timeline[timeline.length - 1].timestamp).toLocaleString()}</span>
+        {emptySlots > 0 ? (
+          <>
+            <span>No earlier checks</span>
+            <span>
+              {new Date(timeline[0].timestamp).toLocaleString()} →{" "}
+              {new Date(timeline[timeline.length - 1].timestamp).toLocaleTimeString()}
+            </span>
+          </>
+        ) : (
+          <>
+            <span>{new Date(timeline[0].timestamp).toLocaleString()}</span>
+            <span>{new Date(timeline[timeline.length - 1].timestamp).toLocaleString()}</span>
+          </>
+        )}
       </div>
     </div>
   );

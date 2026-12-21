@@ -165,19 +165,11 @@ export const IntegrationsPage = () => {
             </a>
           }
         />
-        <ol
-          style={{
-            padding: "16px 20px 18px 38px",
-            display: "grid",
-            gap: 6,
-            fontSize: "0.94rem",
-            color: "var(--text-secondary)"
-          }}
-        >
+        <ol className="steps-list">
           <li>
             Open{" "}
             <a
-              href="https://dashboard.render.com/u/usr-ckqm1785vl2c738dee0g/settings#api-keys"
+              href="https://dashboard.render.com/u/settings#api-keys"
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "#818cf8", textDecoration: "underline", textUnderlineOffset: 3 }}
@@ -227,7 +219,7 @@ export const IntegrationsPage = () => {
             rows={integrations}
             renderRow={(item) => (
               <>
-                <td style={{ fontWeight: 600 }}>{item.label}</td>
+                <td className="cell-nowrap" style={{ fontWeight: 600 }}>{item.label}</td>
                 <td>
                   <span className="badge badge-cold-start" style={{ textTransform: "capitalize" }}>
                     {item.provider}
@@ -237,7 +229,7 @@ export const IntegrationsPage = () => {
                 <td>
                   <StatusBadge status={item.status} />
                 </td>
-                <td className="mono" style={{ color: "var(--text-secondary)" }}>
+                <td className="mono cell-nowrap" style={{ color: "var(--text-secondary)" }}>
                   {item.ownerId || "—"}
                 </td>
                 <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>

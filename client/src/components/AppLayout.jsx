@@ -23,8 +23,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Overview", Icon: LayoutGrid, end: true },
   { to: "/incidents", label: "Incidents", Icon: AlertTriangle },
   { to: "/deploys", label: "Deploys", Icon: Rocket },
-  { to: "/integrations", label: "Integrations", Icon: Plug },
-  { to: "/activity", label: "Activity", Icon: History }
+  { to: "/integrations", label: "Integrations", Icon: Plug }
 ];
 
 const SECTION_LABELS = {

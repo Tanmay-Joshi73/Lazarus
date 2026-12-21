@@ -97,11 +97,6 @@ const AVAILABILITY_LEGEND = [
   { label: "Cold start", color: "#3b82f6" }
 ];
 
-const LATENCY_LEGEND = [
-  { label: "Avg", color: "#a855f7" },
-  { label: "Max", color: "#f59e0b" },
-  { label: "Min", color: "#10b981" }
-];
 
 const Legend = ({ items }) => (
   <div className="legend">
@@ -559,10 +554,10 @@ export const MonitorDetailPage = () => {
           <CardHeader
             title="Latency"
             subtitle="Response time over the range · click a point to inspect"
-            action={<Legend items={LATENCY_LEGEND} />}
           />
           <ResponseTimeChart
             points={responseTimeData}
+            checks={availabilityData}
             incidents={incidentAnalytics.incidents || []}
             loading={analyticsLoading}
             error={analyticsError}

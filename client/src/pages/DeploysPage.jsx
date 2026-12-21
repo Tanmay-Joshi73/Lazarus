@@ -147,15 +147,15 @@ export const DeploysPage = () => {
                   >
                     {svc.name}
                   </Link>
-                  <div className="mono" style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
+                  <span className="cell-sub" title={svc.id}>
                     {svc.id}
-                  </div>
+                  </span>
                 </td>
                 <td>
                   <StatusBadge status={svc.suspended === "suspended" ? "SUSPENDED" : "LIVE"} />
                 </td>
                 <td>
-                  <span className="badge badge-muted">{svc.type || "service"}</span>
+                  <span className="badge badge-muted">{(svc.type || "service").replace(/_/g, " ")}</span>
                 </td>
                 <td>
                   {svc.url ? (
@@ -163,23 +163,17 @@ export const DeploysPage = () => {
                       href={svc.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mono"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 5,
-                        color: "#818cf8",
-                        fontSize: "0.9rem"
-                      }}
+                      className="cell-link"
+                      title={svc.url}
                     >
-                      {svc.url}
+                      <span>{svc.url.replace(/^https?:\/\//, "")}</span>
                       <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   ) : (
                     "—"
                   )}
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+                <td className="cell-nowrap" style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   {svc.updatedAt ? (
                     <span title={formatDateTime(svc.updatedAt)}>
                       {formatRelativeTime(svc.updatedAt)}
