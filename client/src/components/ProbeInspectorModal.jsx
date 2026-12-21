@@ -55,7 +55,7 @@ export const ProbeInspectorModal = ({ probe, method, onClose }) => {
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
-          maxWidth: 440,
+          maxWidth: 520,
           height: "100vh",
           borderRadius: 0,
           borderLeft: "1px solid var(--border)",
@@ -86,7 +86,7 @@ export const ProbeInspectorModal = ({ probe, method, onClose }) => {
                   gap: 16,
                   paddingBottom: 10,
                   borderBottom: "1px solid var(--border)",
-                  fontSize: "0.88rem"
+                  fontSize: "0.95rem"
                 }}
               >
                 <span style={{ color: "var(--text-secondary)" }}>{row.label}</span>

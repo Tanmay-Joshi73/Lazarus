@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, RefreshCw, Rocket } from "lucide-react";
+import { ArrowLeft, Eye, RefreshCw, Rocket, XCircle } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { StatusBadge } from "../components/StatusBadge";
 import {
@@ -43,6 +43,26 @@ export const DeployDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [triggering, setTriggering] = useState(false);
+  const [cancelingId, setCancelingId] = useState(null);
+
+  const handleCancelDeploy = async (targetDeployId) => {
+    setCancelingId(targetDeployId);
+    try {
+      const res = await apiRequest(
+        `/deploys/services/${encodeURIComponent(serviceId)}/${encodeURIComponent(targetDeployId)}/cancel`,
+        { method: "POST" }
+      );
+      addToast("Deploy canceled on Render", { type: "info" });
+      if (res.data && targetDeployId === deployId) {
+        setDeploy(res.data);
+      }
+      await loadData();
+    } catch (err) {
+      addToast(err.message || "Failed to cancel deploy", { type: "error" });
+    } finally {
+      setCancelingId(null);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setError("");
@@ -161,6 +181,17 @@ export const DeployDetailPage = () => {
               <RefreshCw size={15} aria-hidden="true" />
               Refresh
             </button>
+            {IN_PROGRESS_STATUSES.has(deploy.status) && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={cancelingId === deploy.id}
+                onClick={() => handleCancelDeploy(deploy.id)}
+              >
+                <XCircle size={15} aria-hidden="true" />
+                {cancelingId === deploy.id ? "Canceling..." : "Cancel Deploy"}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"
@@ -217,7 +248,7 @@ export const DeployDetailPage = () => {
       {/* Deploy & Commit Details Card */}
       <Card style={{ marginBottom: 24 }}>
         <CardHeader title="Deploy & Commit Details" subtitle={deploy.id} />
-        <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 12, fontSize: "0.88rem" }}>
+        <div style={{ padding: "4px var(--gutter) 22px", display: "grid", gap: 12, fontSize: "0.95rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 16, borderBottom: "1px solid var(--border)", paddingBottom: 10 }}>
             <span style={{ color: "var(--text-secondary)" }}>Deploy ID</span>
             <span className="mono">{deploy.id}</span>
@@ -278,7 +309,7 @@ export const DeployDetailPage = () => {
 
             return (
               <>
-                <td className="mono" style={{ fontSize: "0.8rem", fontWeight: isSelected ? 700 : 400 }}>
+                <td className="mono" style={{ fontSize: "0.88rem", fontWeight: isSelected ? 700 : 400 }}>
                   {item.id}
                 </td>
                 <td>
@@ -292,7 +323,7 @@ export const DeployDetailPage = () => {
                 <td>
                   <div
                     style={{
-                      maxWidth: 320,
+                      maxWidth: 480,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -303,17 +334,17 @@ export const DeployDetailPage = () => {
                     {commitMsg}
                   </div>
                   {commitSha && (
-                    <div className="mono" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                    <div className="mono" style={{ fontSize: "0.84rem", color: "var(--text-muted)" }}>
                       {commitSha}
                     </div>
                   )}
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   <span title={formatDateTime(item.startedAt || item.createdAt)}>
                     {formatRelativeTime(item.startedAt || item.createdAt)}
                   </span>
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   {item.finishedAt ? (
                     <span title={formatDateTime(item.finishedAt)}>
                       {formatRelativeTime(item.finishedAt)}
@@ -323,7 +354,18 @@ export const DeployDetailPage = () => {
                   )}
                 </td>
                 <td>
-                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
+                    {IN_PROGRESS_STATUSES.has(item.status) && (
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        disabled={cancelingId === item.id}
+                        onClick={() => handleCancelDeploy(item.id)}
+                      >
+                        <XCircle size={14} aria-hidden="true" />
+                        <span>{cancelingId === item.id ? "Canceling..." : "Cancel"}</span>
+                      </button>
+                    )}
                     <Link
                       to={`/deploys/${encodeURIComponent(serviceId)}/${encodeURIComponent(item.id)}`}
                       className={`btn btn-sm ${isSelected ? "btn-primary" : "btn-secondary"}`}

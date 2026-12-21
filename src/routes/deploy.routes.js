@@ -27,5 +27,8 @@ router.post("/services/:serviceId", deployController.triggerDeploy);
 // GET /api/deploys/services/:serviceId/:deployId
 router.get("/services/:serviceId/:deployId", deployController.retrieveDeploy);
 
+// POST /api/deploys/services/:serviceId/:deployId/cancel
+router.post("/services/:serviceId/:deployId/cancel", deployController.cancelDeploy);
+
 module.exports = router;
 

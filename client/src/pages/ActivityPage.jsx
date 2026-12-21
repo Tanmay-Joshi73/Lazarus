@@ -297,7 +297,7 @@ export const ActivityPage = () => {
                               )}
                             </button>
                           </td>
-                          <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                          <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                             <span title={formatDateTime(row.timestamp)}>
                               {formatRelativeTime(row.timestamp)}
                             </span>
@@ -321,7 +321,7 @@ export const ActivityPage = () => {
                                 className="mono"
                                 style={{
                                   margin: 0,
-                                  fontSize: "0.8rem",
+                                  fontSize: "0.88rem",
                                   color: "var(--text-secondary)",
                                   whiteSpace: "pre-wrap"
                                 }}

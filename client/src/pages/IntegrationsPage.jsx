@@ -170,7 +170,7 @@ export const IntegrationsPage = () => {
             padding: "16px 20px 18px 38px",
             display: "grid",
             gap: 6,
-            fontSize: "0.88rem",
+            fontSize: "0.94rem",
             color: "var(--text-secondary)"
           }}
         >
@@ -240,7 +240,7 @@ export const IntegrationsPage = () => {
                 <td className="mono" style={{ color: "var(--text-secondary)" }}>
                   {item.ownerId || "—"}
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   <span title={formatDateTime(item.lastUsedAt)}>
                     {formatRelativeTime(item.lastUsedAt)}
                   </span>

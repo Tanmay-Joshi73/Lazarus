@@ -23,7 +23,7 @@ const DistributionTooltip = ({ active, payload }) => {
         borderRadius: 6,
         fontFamily: "var(--font-mono)",
         padding: "8px 12px",
-        fontSize: "0.82rem",
+        fontSize: "0.9rem",
         color: "#ededed"
       }}
     >
@@ -56,14 +56,14 @@ export const LatencyDistributionChart = ({ distribution, totalMeasured, loading 
           <CartesianGrid stroke="#1a1a1a" vertical={false} />
           <XAxis
             dataKey="range"
-            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 12 }}
             tickLine={false}
             axisLine={{ stroke: "#1f1f1f" }}
           />
           <YAxis
             orientation="right"
             allowDecimals={false}
-            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 11 }}
+            tick={{ fill: "#8a8a8a", fontFamily: "var(--font-mono)", fontSize: 12 }}
             tickLine={false}
             axisLine={false}
             width={40}

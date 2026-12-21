@@ -9,6 +9,15 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
+// POST /api/monitors/detect-provider
+router.post("/detect-provider", monitorController.detectProvider);
+
+// POST /api/monitors/validate-render-service
+router.post("/validate-render-service", monitorController.validateRenderService);
+
+// POST /api/monitors/authorize-render-resume
+router.post("/authorize-render-resume", monitorController.authorizeSetupResume);
+
 // POST /api/monitors
 router.post("/", monitorController.createMonitor);
 
@@ -26,6 +35,27 @@ router.delete("/:id", monitorController.deleteMonitor);
 
 // GET /api/monitors/:id/diagnostics
 router.get("/:id/diagnostics", monitorController.getMonitorDiagnostics);
+
+// POST /api/monitors/:id/auto-healing/evaluate
+router.post("/:id/auto-healing/evaluate", monitorController.evaluateAutoHealing);
+
+// POST /api/monitors/:id/auto-healing/inspect
+router.post("/:id/auto-healing/inspect", monitorController.inspectHealService);
+
+// POST /api/monitors/:id/auto-healing/heal
+router.post("/:id/auto-healing/heal", monitorController.triggerManualHeal);
+
+// POST /api/monitors/:id/auto-healing/verify-ping
+router.post("/:id/auto-healing/verify-ping", monitorController.verifyHealPing);
+
+// POST /api/monitors/:id/auto-healing/authorize-resume
+router.post("/:id/auto-healing/authorize-resume", monitorController.authorizeSetupResume);
+
+// POST /api/monitors/:id/auto-healing/deployments/:deploymentId/decline
+router.post(
+    "/:id/auto-healing/deployments/:deploymentId/decline",
+    monitorController.declineAutoHealingConfirmation
+);
 
 // GET /api/monitors/:id/probe-checks/latest
 router.get("/:id/probe-checks/latest", probeCheckController.getLatestProbeCheck);

@@ -15,6 +15,7 @@ const openIncidentForMonitor = async ({
     cause,
     failureCategory = null,
     failureCode = null,
+    httpStatusCode = null,
     startedAt = new Date(),
     session = null
 }) => {
@@ -28,6 +29,7 @@ const openIncidentForMonitor = async ({
                     cause,
                     failureCategory,
                     failureCode,
+                    httpStatusCode,
                     startedAt,
                     resolvedAt: null,
                     duration: null

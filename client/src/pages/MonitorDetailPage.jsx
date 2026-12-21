@@ -21,6 +21,7 @@ import { ResponseTimeChart } from "../components/ResponseTimeChart";
 import { LatencyDistributionChart } from "../components/LatencyDistributionChart";
 import { AvailabilityTimeline } from "../components/AvailabilityTimeline";
 import { ProbeInspectorModal } from "../components/ProbeInspectorModal";
+import { HealRecoveryModal } from "../components/HealRecoveryModal";
 import {
   Card,
   CardHeader,
@@ -125,8 +126,9 @@ export const MonitorDetailPage = () => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [togglingActive, setTogglingActive] = useState(false);
   const [checkingNow, setCheckingNow] = useState(false);
+  const [healModalOpen, setHealModalOpen] = useState(false);
 
-  // Recovery panel UI placeholder state
+  // Recovery panel state
   const [recoveryStrategy, setRecoveryStrategy] = useState("AUTO_HEAL");
 
   const [range, setRange] = useState("24h");
@@ -251,6 +253,10 @@ export const MonitorDetailPage = () => {
     await Promise.all([loadMonitor(), loadAnalytics()]);
   };
 
+  const handleHealNow = () => {
+    setHealModalOpen(true);
+  };
+
   const handleDelete = async () => {
     try {
       await apiRequest(`/monitors/${id}`, { method: "DELETE" });
@@ -305,6 +311,7 @@ export const MonitorDetailPage = () => {
   const stale = isMonitorStale(monitor);
   const report = diagnostics?.diagnosticReport || null;
   const hasRenderService = Boolean(monitor.renderServiceId);
+  const isMonitorHealthy = monitor.currentStatus === "UP";
 
   const avg = summary?.averageResponseTime;
   const uptimePct = summary?.uptimePercentage;
@@ -337,7 +344,7 @@ export const MonitorDetailPage = () => {
             <select
               id="analytics-range-select"
               className="form-select"
-              style={{ width: 150, height: 28, fontSize: "0.78rem" }}
+              style={{ width: 165, height: 32, fontSize: "0.86rem" }}
               value={range}
               onChange={(e) => setRange(e.target.value)}
             >
@@ -650,10 +657,20 @@ export const MonitorDetailPage = () => {
             title="Auto-healing & recovery"
             subtitle="Automated remediation for persistent origin failures"
             action={
-              <span className="badge badge-muted">
-                <ShieldAlert size={12} aria-hidden="true" />
-                Attempt 1 of 3 · cooldown 8m
-              </span>
+              (() => {
+                const attempts = monitor.autoHealingAttemptCount || 0;
+                const cooldownMs = monitor.nextCountdownAt
+                  ? Math.max(0, new Date(monitor.nextCountdownAt).getTime() - nowTick)
+                  : 0;
+                const cooldownMins = Math.ceil(cooldownMs / 60000);
+                return (
+                  <span className="badge badge-muted">
+                    <ShieldAlert size={12} aria-hidden="true" />
+                    Attempt {attempts} of 3
+                    {cooldownMs > 0 ? ` · cooldown ${cooldownMins}m` : " · ready"}
+                  </span>
+                );
+              })()
             }
           />
           <div
@@ -685,11 +702,14 @@ export const MonitorDetailPage = () => {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!hasRenderService}
+              disabled={!hasRenderService || isMonitorHealthy}
+              onClick={handleHealNow}
               title={
-                hasRenderService
-                  ? "Trigger immediate recovery action"
-                  : "Disabled: no Render service is linked to this monitor"
+                !hasRenderService
+                  ? "Disabled: no Render service is linked to this monitor"
+                  : isMonitorHealthy
+                    ? "Disabled: monitor is currently UP and healthy"
+                    : "Inspect Render service, resume if suspended, redeploy, and verify wake-up"
               }
             >
               <Zap size={14} aria-hidden="true" />
@@ -740,7 +760,7 @@ export const MonitorDetailPage = () => {
               <ul
                 style={{
                   paddingLeft: 18,
-                  fontSize: "0.9rem",
+                  fontSize: "0.96rem",
                   color: "var(--text-primary)",
                   display: "grid",
                   gap: 6
@@ -764,7 +784,7 @@ export const MonitorDetailPage = () => {
                   What happened
                 </div>
                 <div style={{ fontWeight: 600, marginBottom: 4 }}>{report.title}</div>
-                <div style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>
+                <div style={{ fontSize: "0.94rem", color: "var(--text-secondary)" }}>
                   {report.description}
                 </div>
               </div>
@@ -777,7 +797,7 @@ export const MonitorDetailPage = () => {
                   <ul
                     style={{
                       paddingLeft: 18,
-                      fontSize: "0.87rem",
+                      fontSize: "0.94rem",
                       color: "var(--text-primary)",
                       display: "grid",
                       gap: 4
@@ -788,7 +808,7 @@ export const MonitorDetailPage = () => {
                     ))}
                   </ul>
                 ) : (
-                  <p style={{ fontSize: "0.87rem", color: "var(--text-secondary)" }}>
+                  <p style={{ fontSize: "0.94rem", color: "var(--text-secondary)" }}>
                     No supporting facts recorded yet.
                   </p>
                 )}
@@ -809,6 +829,23 @@ export const MonitorDetailPage = () => {
         probe={inspectedProbe}
         method={monitor?.method}
         onClose={() => setInspectedProbe(null)}
+      />
+
+      <HealRecoveryModal
+        isOpen={healModalOpen}
+        monitorId={id}
+        monitorName={monitor?.name}
+        monitorUrl={monitor?.url}
+        onClose={() => {
+          setHealModalOpen(false);
+          loadMonitor();
+          loadAnalytics();
+        }}
+        onCompleted={() => {
+          addToast("Service is UP and probe monitoring has resumed", { type: "success" });
+          loadMonitor();
+          loadAnalytics();
+        }}
       />
 
       <ConfirmDialog

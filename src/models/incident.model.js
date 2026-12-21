@@ -30,6 +30,10 @@ const incidentSchema = new mongoose.Schema(
             type: String,
             default: null
         },
+        httpStatusCode: {
+            type: Number,
+            default: null
+        },
         startedAt: {
             type: Date,
             required: [true, "Incident start time is required"],

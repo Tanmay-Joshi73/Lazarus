@@ -178,6 +178,23 @@ test("Deploys API: lists services, lists deploys, triggers deploy, retrieves dep
     assert.equal(retRes.status, 200);
     assert.equal(retRes.data.data.id, "dep-111");
 
+    // 5b. Cancel deploy
+    const origCancel = renderService.cancelRenderDeploy;
+    renderService.cancelRenderDeploy = async (apiKey, serviceId, deployId) => {
+        assert.equal(apiKey, "rnd_live_deploy_secret_1234");
+        assert.equal(serviceId, "srv-abc123");
+        assert.equal(deployId, "dep-111");
+        return { id: "dep-111", status: "canceled" };
+    };
+    const cancelRes = await request("/api/deploys/services/srv-abc123/dep-111/cancel", {
+        method: "POST",
+        token: tokenA
+    });
+    renderService.cancelRenderDeploy = origCancel;
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.data.data.id, "dep-111");
+    assert.equal(cancelRes.data.data.status, "canceled");
+
     // 6. Retrieve, suspend, and resume service
     renderService.retrieveRenderService = async (apiKey, serviceId) => {
         assert.equal(apiKey, "rnd_live_deploy_secret_1234");

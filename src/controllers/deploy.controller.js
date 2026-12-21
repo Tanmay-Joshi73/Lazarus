@@ -168,6 +168,25 @@ const resumeService = async (req, res) => {
     }
 };
 
+const cancelDeploy = async (req, res) => {
+    try {
+        const deploy = await deployService.cancelServiceDeploy({
+            userId: req.user._id,
+            serviceId: req.params.serviceId,
+            deployId: req.params.deployId,
+            integrationId: req.query.integrationId
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Deploy canceled successfully",
+            data: deploy
+        });
+    } catch (error) {
+        return handleError(res, error, "Cancel Render deploy");
+    }
+};
+
 module.exports = {
     listServices,
     retrieveService,
@@ -175,6 +194,7 @@ module.exports = {
     resumeService,
     listDeploys,
     triggerDeploy,
-    retrieveDeploy
+    retrieveDeploy,
+    cancelDeploy
 };
 

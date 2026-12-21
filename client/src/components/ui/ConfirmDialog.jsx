@@ -32,7 +32,7 @@ export const ConfirmDialog = ({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 440 }}
+        style={{ maxWidth: 500 }}
       >
         <div className="modal-header">
           <h2 id="confirm-dialog-title" className="card-title">
@@ -49,7 +49,7 @@ export const ConfirmDialog = ({
         </div>
 
         <div className="modal-body">
-          <p style={{ color: "var(--text-secondary)", fontSize: "0.92rem" }}>{message}</p>
+          <p style={{ color: "var(--text-secondary)", fontSize: "0.98rem" }}>{message}</p>
         </div>
 
         <div className="modal-footer">

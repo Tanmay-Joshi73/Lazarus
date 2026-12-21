@@ -133,6 +133,18 @@ const resumeUserService = async ({ userId, serviceId, integrationId }) => {
     return { serviceId, suspended: "not_suspended" };
 };
 
+const cancelServiceDeploy = async ({ userId, serviceId, deployId, integrationId }) => {
+    if (!serviceId) {
+        throw new AppError("Service ID is required", 400, "INVALID_SERVICE_ID");
+    }
+    if (!deployId) {
+        throw new AppError("Deploy ID is required", 400, "INVALID_DEPLOY_ID");
+    }
+
+    const apiKey = await getDecryptedRenderKey({ userId, integrationId });
+    return renderService.cancelRenderDeploy(apiKey, serviceId, deployId);
+};
+
 module.exports = {
     getDecryptedRenderKey,
     listUserServices,
@@ -141,6 +153,7 @@ module.exports = {
     resumeUserService,
     listServiceDeploys,
     triggerServiceDeploy,
-    getServiceDeploy
+    getServiceDeploy,
+    cancelServiceDeploy
 };
 

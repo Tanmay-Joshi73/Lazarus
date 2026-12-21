@@ -147,7 +147,7 @@ export const DeploysPage = () => {
                   >
                     {svc.name}
                   </Link>
-                  <div className="mono" style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                  <div className="mono" style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
                     {svc.id}
                   </div>
                 </td>
@@ -169,7 +169,7 @@ export const DeploysPage = () => {
                         alignItems: "center",
                         gap: 5,
                         color: "#818cf8",
-                        fontSize: "0.82rem"
+                        fontSize: "0.9rem"
                       }}
                     >
                       {svc.url}
@@ -179,7 +179,7 @@ export const DeploysPage = () => {
                     "—"
                   )}
                 </td>
-                <td style={{ color: "var(--text-secondary)", fontSize: "0.82rem" }}>
+                <td style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                   {svc.updatedAt ? (
                     <span title={formatDateTime(svc.updatedAt)}>
                       {formatRelativeTime(svc.updatedAt)}

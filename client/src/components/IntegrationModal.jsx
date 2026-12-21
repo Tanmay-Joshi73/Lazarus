@@ -162,7 +162,7 @@ export const IntegrationModal = ({ isOpen, onClose, onSubmit, initialIntegration
                   gap: 8,
                   padding: "10px 12px",
                   borderRadius: 8,
-                  fontSize: "0.86rem",
+                  fontSize: "0.94rem",
                   background: testResult.valid
                     ? "var(--color-status-up-bg)"
                     : "var(--color-status-down-bg)",
