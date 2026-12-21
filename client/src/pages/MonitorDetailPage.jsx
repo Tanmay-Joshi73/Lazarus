@@ -21,6 +21,7 @@ import { ResponseTimeChart } from "../components/ResponseTimeChart";
 import { LatencyDistributionChart } from "../components/LatencyDistributionChart";
 import { AvailabilityTimeline } from "../components/AvailabilityTimeline";
 import { ProbeInspectorModal } from "../components/ProbeInspectorModal";
+import { HealRecoveryModal } from "../components/HealRecoveryModal";
 import {
   Card,
   CardHeader,
@@ -125,8 +126,9 @@ export const MonitorDetailPage = () => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [togglingActive, setTogglingActive] = useState(false);
   const [checkingNow, setCheckingNow] = useState(false);
+  const [healModalOpen, setHealModalOpen] = useState(false);
 
-  // Recovery panel UI placeholder state
+  // Recovery panel state
   const [recoveryStrategy, setRecoveryStrategy] = useState("AUTO_HEAL");
 
   const [range, setRange] = useState("24h");
@@ -249,6 +251,10 @@ export const MonitorDetailPage = () => {
     });
     addToast("Monitor updated", { type: "success" });
     await Promise.all([loadMonitor(), loadAnalytics()]);
+  };
+
+  const handleHealNow = () => {
+    setHealModalOpen(true);
   };
 
   const handleDelete = async () => {
@@ -650,10 +656,20 @@ export const MonitorDetailPage = () => {
             title="Auto-healing & recovery"
             subtitle="Automated remediation for persistent origin failures"
             action={
-              <span className="badge badge-muted">
-                <ShieldAlert size={12} aria-hidden="true" />
-                Attempt 1 of 3 · cooldown 8m
-              </span>
+              (() => {
+                const attempts = monitor.autoHealingAttemptCount || 0;
+                const cooldownMs = monitor.nextCountdownAt
+                  ? Math.max(0, new Date(monitor.nextCountdownAt).getTime() - nowTick)
+                  : 0;
+                const cooldownMins = Math.ceil(cooldownMs / 60000);
+                return (
+                  <span className="badge badge-muted">
+                    <ShieldAlert size={12} aria-hidden="true" />
+                    Attempt {attempts} of 3
+                    {cooldownMs > 0 ? ` · cooldown ${cooldownMins}m` : " · ready"}
+                  </span>
+                );
+              })()
             }
           />
           <div
@@ -686,9 +702,10 @@ export const MonitorDetailPage = () => {
               type="button"
               className="btn btn-primary"
               disabled={!hasRenderService}
+              onClick={handleHealNow}
               title={
                 hasRenderService
-                  ? "Trigger immediate recovery action"
+                  ? "Inspect Render service, resume if suspended, redeploy, and verify wake-up"
                   : "Disabled: no Render service is linked to this monitor"
               }
             >
@@ -809,6 +826,23 @@ export const MonitorDetailPage = () => {
         probe={inspectedProbe}
         method={monitor?.method}
         onClose={() => setInspectedProbe(null)}
+      />
+
+      <HealRecoveryModal
+        isOpen={healModalOpen}
+        monitorId={id}
+        monitorName={monitor?.name}
+        monitorUrl={monitor?.url}
+        onClose={() => {
+          setHealModalOpen(false);
+          loadMonitor();
+          loadAnalytics();
+        }}
+        onCompleted={() => {
+          addToast("Service is UP and probe monitoring has resumed", { type: "success" });
+          loadMonitor();
+          loadAnalytics();
+        }}
       />
 
       <ConfirmDialog

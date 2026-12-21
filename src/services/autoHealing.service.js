@@ -1,10 +1,15 @@
 const mongoose = require("mongoose");
 const { Monitor } = require("../models/monitor.model");
 const { Incident } = require("../models/incident.model");
+const { ProbeCheck } = require("../models/probeCheck.model");
 const { Deployment } = require("../models/deployment.model");
 const { IntegrationKey } = require("../models/integrationKey.model");
 const { decryptSecret } = require("../utils/encryption.utils");
 const renderService = require("./render.service");
+const probeService = require("../../service/monitor.service");
+const { saveProbeCheck, evaluateProbeStatus } = require("./probeCheck.service");
+const { resolveOpenIncidentForMonitor } = require("./incident.service");
+const { scheduleMonitor } = require("../scheduler/monitor.scheduler");
 const { AppError } = require("../utils/errors");
 
 const MAX_AUTO_HEALING_ATTEMPTS = 3;
@@ -127,12 +132,27 @@ const evaluateAutoHealingEligibility = async ({
     ).length;
 
     if (matchingCount < MIN_MATCHING_INCIDENTS) {
-        return {
-            eligible: false,
-            reason: "INSUFFICIENT_MATCHING_INCIDENTS",
-            matchingCount,
-            requiredCount: MIN_MATCHING_INCIDENTS
-        };
+        // Also allow recovery when the active OPEN incident has accumulated >= 3
+        // consecutive matching ProbeChecks for the configured trigger status code.
+        const matchingProbesCount =
+            activeIncident.status === "OPEN"
+                ? await ProbeCheck.countDocuments({
+                      monitorId: monitor._id,
+                      status: "DOWN",
+                      httpStatusCode,
+                      checkedAt: { $gte: activeIncident.startedAt }
+                  })
+                : 0;
+
+        if (matchingProbesCount < MIN_MATCHING_INCIDENTS) {
+            return {
+                eligible: false,
+                reason: "INSUFFICIENT_MATCHING_INCIDENTS",
+                matchingCount,
+                matchingProbesCount,
+                requiredCount: MIN_MATCHING_INCIDENTS
+            };
+        }
     }
 
     return {
@@ -447,6 +467,444 @@ const declineSuspendedServiceConfirmation = async ({
     return cancelled;
 };
 
+/**
+ * Executes the full Render recovery workflow:
+ * 1. Validates eligibility (unless manual trigger) and reserves a limit slot.
+ * 2. Retrieves the Render service using the owner's decrypted Render API key.
+ * 3. If the service is suspended, resumes it first via Render API.
+ * 4. Triggers a Render redeploy and updates the Deployment audit record.
+ */
+const executeAutoHealing = async ({
+    userId = null,
+    monitor: suppliedMonitor = null,
+    monitorId = null,
+    httpStatusCode = null,
+    incidentId = null,
+    manual = false,
+    now = new Date()
+}) => {
+    const targetMonitorId = suppliedMonitor?._id || monitorId;
+    if (!mongoose.Types.ObjectId.isValid(targetMonitorId)) {
+        throw new AppError("Invalid monitor ID", 400, "INVALID_MONITOR_ID");
+    }
+
+    const monitorQuery = userId ? { _id: targetMonitorId, userId } : { _id: targetMonitorId };
+    const monitor =
+        suppliedMonitor && (!userId || String(suppliedMonitor.userId) === String(userId))
+            ? suppliedMonitor
+            : await Monitor.findOne(monitorQuery).lean();
+
+    if (!monitor) {
+        throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
+    }
+
+    if (!monitor.renderServiceId) {
+        throw new AppError(
+            "Monitor is missing a verified Render service ID",
+            400,
+            "MISSING_RENDER_SERVICE_ID"
+        );
+    }
+
+    let activeIncidentId = incidentId;
+    if (!manual) {
+        const eligibility = await evaluateAutoHealingEligibility({
+            monitor,
+            httpStatusCode,
+            incidentId
+        });
+        if (!eligibility.eligible) {
+            return { executed: false, ...eligibility };
+        }
+        activeIncidentId = eligibility.incident._id;
+    } else if (!activeIncidentId) {
+        const openInc = await Incident.findOne({ monitorId: monitor._id, status: "OPEN" })
+            .sort({ startedAt: -1 })
+            .lean();
+        activeIncidentId = openInc?._id || null;
+    }
+
+    const reservedMonitor = await reserveAutoHealingAttempt({
+        monitorId: monitor._id,
+        now
+    });
+
+    const deployment = await Deployment.create({
+        monitorId: monitor._id,
+        incidentId: activeIncidentId,
+        userId: monitor.userId,
+        provider: "RENDER",
+        renderServiceId: monitor.renderServiceId,
+        deploymentType: manual ? "MANUAL" : "AUTO_HEALING",
+        triggerStatusCode: Number.isInteger(httpStatusCode) ? httpStatusCode : null,
+        attemptNumber: reservedMonitor.autoHealingAttemptCount,
+        status: "PENDING",
+        result: "PENDING",
+        startedAt: now
+    });
+
+    const markDeploymentFailed = async (reason) => {
+        await Deployment.findByIdAndUpdate(deployment._id, {
+            $set: {
+                status: "FAILED",
+                result: "FAILED",
+                completedAt: new Date(),
+                failureReason: reason
+            }
+        });
+    };
+
+    try {
+        const keyFilter = {
+            userId: monitor.userId,
+            provider: "render",
+            status: "VALID"
+        };
+        if (monitor.integrationKeyId) {
+            keyFilter._id = monitor.integrationKeyId;
+        }
+
+        const keyDoc = await IntegrationKey.findOne(keyFilter)
+            .sort({ createdAt: -1 })
+            .select("+encryptedKey +iv +authTag");
+
+        if (!keyDoc) {
+            throw new AppError(
+                "No valid Render API key connected for this user",
+                403,
+                "RENDER_KEY_NOT_CONNECTED"
+            );
+        }
+
+        const apiKey = decryptSecret({
+            encryptedKey: keyDoc.encryptedKey,
+            iv: keyDoc.iv,
+            authTag: keyDoc.authTag
+        });
+
+        let service;
+        try {
+            service = await renderService.retrieveRenderService(apiKey, monitor.renderServiceId);
+        } catch (err) {
+            throw mapRenderRetrievalError(err);
+        }
+
+        await IntegrationKey.updateOne(
+            { _id: keyDoc._id },
+            { $set: { lastUsedAt: new Date() } }
+        );
+
+        const serviceHostname = extractHostname(service?.serviceDetails?.url);
+        const monitorHostname = extractHostname(monitor.url);
+        if (serviceHostname && monitorHostname && serviceHostname !== monitorHostname) {
+            throw new AppError(
+                "Render service URL does not match the monitored URL",
+                403,
+                "SERVICE_OWNERSHIP_MISMATCH"
+            );
+        }
+
+        const wasSuspended = service?.suspended === "suspended";
+
+        if (wasSuspended) {
+            await Deployment.findByIdAndUpdate(deployment._id, {
+                $set: {
+                    serviceStatusBefore: "suspended",
+                    resumeRequired: true,
+                    resumeStatus: "RESUMING",
+                    status: "RESUMING"
+                }
+            });
+
+            try {
+                await renderService.resumeRenderService(apiKey, monitor.renderServiceId);
+            } catch (err) {
+                await Deployment.findByIdAndUpdate(deployment._id, {
+                    $set: { resumeStatus: "FAILED" }
+                });
+                throw mapRenderRetrievalError(err);
+            }
+
+            await Deployment.findByIdAndUpdate(deployment._id, {
+                $set: {
+                    resumeStatus: "ACTIVE",
+                    status: "DEPLOYING"
+                }
+            });
+        } else {
+            await Deployment.findByIdAndUpdate(deployment._id, {
+                $set: {
+                    serviceStatusBefore: "active",
+                    resumeRequired: false,
+                    resumeStatus: "NOT_REQUIRED",
+                    status: "DEPLOYING"
+                }
+            });
+        }
+
+        let deploy;
+        try {
+            deploy = await renderService.triggerRenderDeploy(apiKey, monitor.renderServiceId, {});
+        } catch (err) {
+            throw mapRenderRetrievalError(err);
+        }
+
+        const finalDeployment = await Deployment.findByIdAndUpdate(
+            deployment._id,
+            {
+                $set: {
+                    renderDeploymentId: deploy?.id || deploy?.deploy?.id || null,
+                    serviceStatusAfter: "active",
+                    status: "COMPLETED",
+                    result: "SUCCESS",
+                    completedAt: new Date()
+                }
+            },
+            { returnDocument: "after" }
+        );
+
+        return {
+            executed: true,
+            resumed: wasSuspended,
+            deployment: finalDeployment,
+            deploy,
+            service: {
+                id: service.id,
+                name: service.name,
+                suspended: service.suspended || "not_suspended"
+            },
+            limits: {
+                attemptCount: reservedMonitor.autoHealingAttemptCount,
+                maxAttempts: MAX_AUTO_HEALING_ATTEMPTS,
+                lastAutoHealingAt: reservedMonitor.lastAutoHealingAt,
+                nextCountdownAt: reservedMonitor.nextCountdownAt
+            }
+        };
+    } catch (error) {
+        const failureCode = error instanceof AppError ? error.code : "RENDER_API_UNAVAILABLE";
+        await markDeploymentFailed(failureCode);
+        throw error;
+    }
+};
+
+/**
+ * Inspects the linked Render service state (suspended vs active) for the UI
+ * without consuming a deployment attempt.
+ */
+const inspectMonitorServiceForHeal = async ({ userId, monitorId }) => {
+    if (!mongoose.Types.ObjectId.isValid(monitorId)) {
+        throw new AppError("Invalid monitor ID", 400, "INVALID_MONITOR_ID");
+    }
+
+    const monitor = await Monitor.findOne({ _id: monitorId, userId }).lean();
+    if (!monitor) {
+        throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
+    }
+
+    if (!monitor.renderServiceId) {
+        throw new AppError(
+            "Monitor is missing a verified Render service ID",
+            400,
+            "MISSING_RENDER_SERVICE_ID"
+        );
+    }
+
+    const now = new Date();
+    if (monitor.nextCountdownAt && now < monitor.nextCountdownAt) {
+        throw new AppError(
+            "Auto-healing cooldown is active",
+            429,
+            "AUTO_HEALING_COOLDOWN_ACTIVE"
+        );
+    }
+
+    const keyFilter = {
+        userId: monitor.userId,
+        provider: "render",
+        status: "VALID"
+    };
+    if (monitor.integrationKeyId) {
+        keyFilter._id = monitor.integrationKeyId;
+    }
+
+    const keyDoc = await IntegrationKey.findOne(keyFilter)
+        .sort({ createdAt: -1 })
+        .select("+encryptedKey +iv +authTag");
+
+    if (!keyDoc) {
+        throw new AppError(
+            "No valid Render API key connected for this user",
+            403,
+            "RENDER_KEY_NOT_CONNECTED"
+        );
+    }
+
+    const apiKey = decryptSecret({
+        encryptedKey: keyDoc.encryptedKey,
+        iv: keyDoc.iv,
+        authTag: keyDoc.authTag
+    });
+
+    let service;
+    try {
+        service = await renderService.retrieveRenderService(apiKey, monitor.renderServiceId);
+    } catch (err) {
+        throw mapRenderRetrievalError(err);
+    }
+
+    await IntegrationKey.updateOne(
+        { _id: keyDoc._id },
+        { $set: { lastUsedAt: new Date() } }
+    );
+
+    const serviceHostname = extractHostname(service?.serviceDetails?.url);
+    const monitorHostname = extractHostname(monitor.url);
+    if (serviceHostname && monitorHostname && serviceHostname !== monitorHostname) {
+        throw new AppError(
+            "Render service URL does not match the monitored URL",
+            403,
+            "SERVICE_OWNERSHIP_MISMATCH"
+        );
+    }
+
+    const isSuspended = service?.suspended === "suspended";
+
+    return {
+        isSuspended,
+        service: {
+            id: service.id,
+            name: service.name,
+            suspended: service.suspended || "not_suspended",
+            url: service?.serviceDetails?.url || null
+        },
+        limits: {
+            attemptCount: monitor.autoHealingAttemptCount || 0,
+            maxAttempts: MAX_AUTO_HEALING_ATTEMPTS,
+            lastAutoHealingAt: monitor.lastAutoHealingAt || null,
+            nextCountdownAt: monitor.nextCountdownAt || null
+        }
+    };
+};
+
+/**
+ * Sends a wake-up / verification ping to the monitored URL. When the service
+ * responds UP, marks the Deployment COMPLETED, resolves any OPEN incident,
+ * re-activates the Monitor, and restarts scheduled probe checking.
+ */
+const verifyPingAndResumeMonitoring = async ({
+    userId,
+    monitorId,
+    deploymentId = null,
+    renderDeploymentId = null
+}) => {
+    if (!mongoose.Types.ObjectId.isValid(monitorId)) {
+        throw new AppError("Invalid monitor ID", 400, "INVALID_MONITOR_ID");
+    }
+
+    const monitor = await Monitor.findOne({ _id: monitorId, userId });
+    if (!monitor) {
+        throw new AppError("Monitor not found", 404, "MONITOR_NOT_FOUND");
+    }
+
+    let deployStatus = null;
+    if (renderDeploymentId && monitor.renderServiceId) {
+        try {
+            const keyDoc = await IntegrationKey.findOne({
+                userId: monitor.userId,
+                provider: "render",
+                status: "VALID",
+                ...(monitor.integrationKeyId ? { _id: monitor.integrationKeyId } : {})
+            })
+                .sort({ createdAt: -1 })
+                .select("+encryptedKey +iv +authTag");
+
+            if (keyDoc) {
+                const apiKey = decryptSecret({
+                    encryptedKey: keyDoc.encryptedKey,
+                    iv: keyDoc.iv,
+                    authTag: keyDoc.authTag
+                });
+                const dep = await renderService.retrieveRenderDeploy(
+                    apiKey,
+                    monitor.renderServiceId,
+                    renderDeploymentId
+                );
+                deployStatus = dep?.status || null;
+            }
+        } catch {
+            // Non-fatal: still perform the HTTP ping below.
+        }
+    }
+
+    const checkedAt = new Date();
+    const probeResult = await probeService.probeUrl(monitor.url);
+    const isUp = evaluateProbeStatus(probeResult, monitor.expectedStatusCodes);
+
+    if (!isUp) {
+        return {
+            isUp: false,
+            statusCode: probeResult.status ?? null,
+            error: probeResult.error || null,
+            responseTime: probeResult.responseTime ?? null,
+            deployStatus,
+            monitoringResumed: false
+        };
+    }
+
+    const baseIntervalMs = Math.max(10 * 1000, (monitor.interval || 60) * 1000);
+    const updatedMonitor = await Monitor.findByIdAndUpdate(
+        monitor._id,
+        {
+            $set: {
+                isActive: true,
+                currentStatus: "UP",
+                lastCheckedAt: checkedAt,
+                lastResponseTime: probeResult.responseTime ?? null,
+                consecutiveFailures: 0,
+                retryStrategy: "NORMAL",
+                nextCheckAt: new Date(checkedAt.getTime() + baseIntervalMs),
+                currentFailureCode: null,
+                currentFailureCategory: null,
+                currentFailureMessage: null,
+                currentFailureSeverity: null,
+                currentFailureConfidence: null
+            }
+        },
+        { returnDocument: "after" }
+    );
+
+    await saveProbeCheck(monitor, probeResult, checkedAt, null, null);
+    await resolveOpenIncidentForMonitor({
+        monitorId: monitor._id,
+        resolvedAt: checkedAt
+    });
+
+    if (deploymentId && mongoose.Types.ObjectId.isValid(deploymentId)) {
+        await Deployment.findOneAndUpdate(
+            { _id: deploymentId, monitorId: monitor._id, userId },
+            {
+                $set: {
+                    status: "COMPLETED",
+                    result: "SUCCESS",
+                    serviceStatusAfter: "active",
+                    completedAt: checkedAt
+                }
+            }
+        );
+    }
+
+    scheduleMonitor(updatedMonitor);
+
+    return {
+        isUp: true,
+        statusCode: probeResult.status ?? null,
+        responseTime: probeResult.responseTime ?? null,
+        deployStatus: deployStatus || "live",
+        monitoringResumed: true,
+        monitor: updatedMonitor
+    };
+};
+
 module.exports = {
     MAX_AUTO_HEALING_ATTEMPTS,
     AUTO_HEALING_COOLDOWN_MINUTES,
@@ -456,6 +914,9 @@ module.exports = {
     evaluateAutoHealingEligibility,
     reserveAutoHealingAttempt,
     evaluateAndPrepareAutoHealing,
+    executeAutoHealing,
+    inspectMonitorServiceForHeal,
+    verifyPingAndResumeMonitoring,
     declineSuspendedServiceConfirmation
 };
 

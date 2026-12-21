@@ -29,7 +29,7 @@ const {
     analyzeAndSaveIncidentDiagnostic,
     getLiveMonitorDiagnostics
 } = require("./diagnosticEngine.service");
-const { evaluateAndPrepareAutoHealing } = require("./autoHealing.service");
+const { executeAutoHealing } = require("./autoHealing.service");
 
 const formatProbeFailureCause = (probeResult) => {
     if (probeResult.status !== null && probeResult.status !== undefined) {
@@ -96,7 +96,17 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
         now: checkedAt
     });
 
-    if (windowCheck.shouldStop) {
+    const isConfiguredForAutoHealing = Boolean(
+        monitor.autoHealingEnabled &&
+            monitor.renderServiceId &&
+            Number.isInteger(probeResult.status) &&
+            Array.isArray(monitor.autoHealingStatusCodes) &&
+            monitor.autoHealingStatusCodes.includes(probeResult.status)
+    );
+
+    // Do not auto-pause a monitor for repeated failures when auto-healing is
+    // configured for that HTTP status code so recovery can execute and verify.
+    if (windowCheck.shouldStop && !isConfiguredForAutoHealing) {
         adaptive.shouldAutoPause = true;
         adaptive.isActive = false;
         adaptive.nextStatus = "NEEDS_ATTENTION";
@@ -204,17 +214,18 @@ const executeProbeForMonitor = async (monitor, { rdapLookup } = {}) => {
     if (
         !isUp &&
         finalMonitor?.autoHealingEnabled &&
+        finalMonitor?.renderServiceId &&
         Number.isInteger(probeResult.status)
     ) {
         try {
-            autoHealingDecision = await evaluateAndPrepareAutoHealing({
+            autoHealingDecision = await executeAutoHealing({
                 monitor: finalMonitor,
                 httpStatusCode: probeResult.status,
                 now: checkedAt
             });
         } catch (err) {
             autoHealingDecision = {
-                eligible: false,
+                executed: false,
                 error: err.code || err.message
             };
         }
@@ -306,6 +317,13 @@ const getUserMonitors = async ({ userId, page = 1, limit = 20 }) => {
             isActive: m.isActive,
             lastCheckedAt: m.lastCheckedAt,
             lastResponseTime: m.lastResponseTime,
+            autoHealingEnabled: m.autoHealingEnabled ?? false,
+            autoHealingStatusCodes: m.autoHealingStatusCodes || [],
+            renderServiceId: m.renderServiceId || null,
+            integrationKeyId: m.integrationKeyId || null,
+            autoHealingAttemptCount: m.autoHealingAttemptCount || 0,
+            lastAutoHealingAt: m.lastAutoHealingAt || null,
+            nextCountdownAt: m.nextCountdownAt || null,
             openIncidentCount: openCountsMap.get(m._id.toString()) || 0,
             createdAt: m.createdAt,
             updatedAt: m.updatedAt
@@ -366,6 +384,11 @@ const getMonitorDetails = async ({ userId, monitorId, page = 1, limit = 20 }) =>
         autoPauseThreshold: monitor.autoPauseThreshold ?? 6,
         autoHealingEnabled: monitor.autoHealingEnabled ?? false,
         autoHealingStatusCodes: monitor.autoHealingStatusCodes || [],
+        renderServiceId: monitor.renderServiceId || null,
+        integrationKeyId: monitor.integrationKeyId || null,
+        autoHealingAttemptCount: monitor.autoHealingAttemptCount || 0,
+        lastAutoHealingAt: monitor.lastAutoHealingAt || null,
+        nextCountdownAt: monitor.nextCountdownAt || null,
         createdAt: monitor.createdAt,
         updatedAt: monitor.updatedAt,
         incidents: {
@@ -410,7 +433,9 @@ const updateMonitor = async ({ userId, monitorId, updates }) => {
         "autoPauseEnabled",
         "autoPauseThreshold",
         "autoHealingEnabled",
-        "autoHealingStatusCodes"
+        "autoHealingStatusCodes",
+        "renderServiceId",
+        "integrationKeyId"
     ];
 
     for (const field of updatableFields) {

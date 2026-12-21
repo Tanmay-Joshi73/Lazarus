@@ -36,6 +36,15 @@ router.get("/:id/diagnostics", monitorController.getMonitorDiagnostics);
 // POST /api/monitors/:id/auto-healing/evaluate
 router.post("/:id/auto-healing/evaluate", monitorController.evaluateAutoHealing);
 
+// POST /api/monitors/:id/auto-healing/inspect
+router.post("/:id/auto-healing/inspect", monitorController.inspectHealService);
+
+// POST /api/monitors/:id/auto-healing/heal
+router.post("/:id/auto-healing/heal", monitorController.triggerManualHeal);
+
+// POST /api/monitors/:id/auto-healing/verify-ping
+router.post("/:id/auto-healing/verify-ping", monitorController.verifyHealPing);
+
 // POST /api/monitors/:id/auto-healing/deployments/:deploymentId/decline
 router.post(
     "/:id/auto-healing/deployments/:deploymentId/decline",

@@ -9,6 +9,9 @@ const { detectMonitorProvider } = require("../utils/providerDetector.utils");
 const { validateRenderServiceOwnership } = require("../services/renderOwnership.service");
 const {
     evaluateAndPrepareAutoHealing,
+    executeAutoHealing,
+    inspectMonitorServiceForHeal,
+    verifyPingAndResumeMonitoring,
     declineSuspendedServiceConfirmation
 } = require("../services/autoHealing.service");
 const { RequestValidationError } = require("../../utls/request.validator");
@@ -360,6 +363,60 @@ const declineAutoHealingConfirmation = async (req, res) => {
     }
 };
 
+const triggerManualHeal = async (req, res) => {
+    try {
+        const data = await executeAutoHealing({
+            userId: req.user._id,
+            monitorId: req.params.id,
+            manual: true
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: data.resumed
+                ? "Suspended Render service resumed and redeploy triggered"
+                : "Render redeploy triggered",
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Trigger manual heal");
+    }
+};
+
+const inspectHealService = async (req, res) => {
+    try {
+        const data = await inspectMonitorServiceForHeal({
+            userId: req.user._id,
+            monitorId: req.params.id
+        });
+
+        return res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Inspect heal service");
+    }
+};
+
+const verifyHealPing = async (req, res) => {
+    try {
+        const data = await verifyPingAndResumeMonitoring({
+            userId: req.user._id,
+            monitorId: req.params.id,
+            deploymentId: req.body?.deploymentId || null,
+            renderDeploymentId: req.body?.renderDeploymentId || null
+        });
+
+        return res.status(200).json({
+            success: true,
+            data
+        });
+    } catch (error) {
+        return handleError(res, error, "Verify heal ping");
+    }
+};
+
 module.exports = {
     createMonitor,
     getMonitors,
@@ -370,6 +427,9 @@ module.exports = {
     detectProvider,
     validateRenderService,
     evaluateAutoHealing,
-    declineAutoHealingConfirmation
+    declineAutoHealingConfirmation,
+    triggerManualHeal,
+    inspectHealService,
+    verifyHealPing
 };
 

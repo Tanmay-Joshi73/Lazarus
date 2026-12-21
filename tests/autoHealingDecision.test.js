@@ -20,6 +20,7 @@ const { Incident } = require("../src/models/incident.model");
 const { Deployment } = require("../src/models/deployment.model");
 const { IntegrationKey } = require("../src/models/integrationKey.model");
 const renderService = require("../src/services/render.service");
+const probeService = require("../service/monitor.service");
 const autoHealingService = require("../src/services/autoHealing.service");
 const { encryptSecret } = require("../src/utils/encryption.utils");
 const { AppError } = require("../src/utils/errors");
@@ -29,6 +30,8 @@ let baseUrl;
 const originalRetrieveRenderService = renderService.retrieveRenderService;
 const originalResumeRenderService = renderService.resumeRenderService;
 const originalTriggerRenderDeploy = renderService.triggerRenderDeploy;
+const originalRetrieveRenderDeploy = renderService.retrieveRenderDeploy;
+const originalProbeUrl = probeService.probeUrl;
 
 const request = async (path, { method = "GET", token, body } = {}) => {
     const headers = { "Content-Type": "application/json" };
@@ -133,6 +136,8 @@ test.after(async () => {
     renderService.retrieveRenderService = originalRetrieveRenderService;
     renderService.resumeRenderService = originalResumeRenderService;
     renderService.triggerRenderDeploy = originalTriggerRenderDeploy;
+    renderService.retrieveRenderDeploy = originalRetrieveRenderDeploy;
+    probeService.probeUrl = originalProbeUrl;
     if (server) {
         await new Promise((resolve) => server.close(resolve));
     }
@@ -381,5 +386,139 @@ test("12. Declining suspended-service confirmation cancels Deployment and does n
     const monAfterDecline = await Monitor.findById(monitor._id).lean();
     assert.equal(monAfterDecline.autoHealingAttemptCount, 0);
     assert.equal(monAfterDecline.nextCountdownAt, null);
+});
+
+test("13. executeAutoHealing & manual /heal endpoint resume suspended service first then trigger redeploy", async () => {
+    const { token, monitor } = await createUserMonitorAndKey("13");
+    const callOrder = [];
+
+    renderService.retrieveRenderService = async (_key, serviceId) => {
+        callOrder.push("retrieve");
+        return {
+            id: serviceId,
+            name: "suspended-heal-app",
+            suspended: "suspended",
+            serviceDetails: { url: monitor.url }
+        };
+    };
+    renderService.resumeRenderService = async (_key, serviceId) => {
+        callOrder.push(`resume:${serviceId}`);
+        return { id: serviceId };
+    };
+    renderService.triggerRenderDeploy = async (_key, serviceId) => {
+        callOrder.push(`deploy:${serviceId}`);
+        return { id: "dep-auto-123", status: "build_in_progress" };
+    };
+
+    const res = await request(`/api/monitors/${monitor._id}/auto-healing/heal`, {
+        method: "POST",
+        token
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.data.success, true);
+    assert.equal(res.data.data.executed, true);
+    assert.equal(res.data.data.resumed, true);
+    assert.deepEqual(callOrder, [
+        "retrieve",
+        `resume:${monitor.renderServiceId}`,
+        `deploy:${monitor.renderServiceId}`
+    ]);
+    assert.equal(res.data.data.deployment.resumeRequired, true);
+    assert.equal(res.data.data.deployment.resumeStatus, "ACTIVE");
+    assert.equal(res.data.data.deployment.status, "COMPLETED");
+    assert.equal(res.data.data.deployment.result, "SUCCESS");
+    assert.equal(res.data.data.deployment.renderDeploymentId, "dep-auto-123");
+});
+
+test("14. /inspect detects suspended without consuming attempt and /verify-ping wakes up, resolves incident, and re-enables paused monitor", async () => {
+    const { token, monitor } = await createUserMonitorAndKey("14", {
+        isActive: false,
+        currentStatus: "NEEDS_ATTENTION",
+        consecutiveFailures: 3
+    });
+
+    await Incident.create({
+        monitorId: monitor._id,
+        status: "OPEN",
+        cause: "Unexpected HTTP status 503",
+        httpStatusCode: 503,
+        startedAt: new Date(Date.now() - 120_000)
+    });
+
+    renderService.retrieveRenderService = async (_key, serviceId) => ({
+        id: serviceId,
+        name: "paused-suspended-app",
+        suspended: "suspended",
+        serviceDetails: { url: monitor.url }
+    });
+
+    const inspectRes = await request(`/api/monitors/${monitor._id}/auto-healing/inspect`, {
+        method: "POST",
+        token
+    });
+    assert.equal(inspectRes.status, 200);
+    assert.equal(inspectRes.data.data.isSuspended, true);
+
+    // Inspect should NOT consume an attempt
+    const monAfterInspect = await Monitor.findById(monitor._id).lean();
+    assert.equal(monAfterInspect.autoHealingAttemptCount, 0);
+
+    // Execute heal (resume + deploy)
+    renderService.resumeRenderService = async (_key, serviceId) => ({ id: serviceId });
+    renderService.triggerRenderDeploy = async () => ({ id: "dep-wake-999" });
+
+    const healRes = await request(`/api/monitors/${monitor._id}/auto-healing/heal`, {
+        method: "POST",
+        token
+    });
+    assert.equal(healRes.status, 200);
+    const deploymentId = healRes.data.data.deployment._id;
+
+    // First verify-ping: still starting (503) -> isUp: false, monitor stays paused
+    renderService.retrieveRenderDeploy = async () => ({ id: "dep-wake-999", status: "update_in_progress" });
+    probeService.probeUrl = async () => ({
+        ok: false,
+        status: 503,
+        statusText: "Service Unavailable",
+        responseTime: 90,
+        outcome: "http_error"
+    });
+
+    const ping1 = await request(`/api/monitors/${monitor._id}/auto-healing/verify-ping`, {
+        method: "POST",
+        token,
+        body: { deploymentId, renderDeploymentId: "dep-wake-999" }
+    });
+    assert.equal(ping1.status, 200);
+    assert.equal(ping1.data.data.isUp, false);
+    assert.equal(ping1.data.data.monitoringResumed, false);
+
+    // Second verify-ping: awake (200) -> isUp: true, monitor re-activated, incident resolved
+    renderService.retrieveRenderDeploy = async () => ({ id: "dep-wake-999", status: "live" });
+    probeService.probeUrl = async () => ({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        responseTime: 45,
+        outcome: "success"
+    });
+
+    const ping2 = await request(`/api/monitors/${monitor._id}/auto-healing/verify-ping`, {
+        method: "POST",
+        token,
+        body: { deploymentId, renderDeploymentId: "dep-wake-999" }
+    });
+    assert.equal(ping2.status, 200);
+    assert.equal(ping2.data.data.isUp, true);
+    assert.equal(ping2.data.data.monitoringResumed, true);
+
+    const updatedMon = await Monitor.findById(monitor._id).lean();
+    assert.equal(updatedMon.isActive, true);
+    assert.equal(updatedMon.currentStatus, "UP");
+    assert.equal(updatedMon.consecutiveFailures, 0);
+
+    const openIncidents = await Incident.countDocuments({ monitorId: monitor._id, status: "OPEN" });
+    assert.equal(openIncidents, 0);
 });
 
