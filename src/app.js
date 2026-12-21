@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const morgan = require("morgan");
 
 const pingRoutes = require("../routes/ping.routes");
 const legacyMonitorRoutes = require("../routes/monitor.routes");
@@ -26,6 +27,29 @@ const allowedOrigins = Array.from(
     new Set([...DEFAULT_ALLOWED_ORIGINS, ...configuredOrigins])
 );
 
+const SENSITIVE_QUERY_PARAM = /(token|key|secret|password|auth|jwt|credential)/i;
+
+// Redact sensitive query parameters if ever supplied while keeping normal query strings intact.
+morgan.token("url", (req) => {
+    const rawUrl = req.originalUrl || req.url || "/";
+    const qIndex = rawUrl.indexOf("?");
+    if (qIndex === -1) return rawUrl;
+
+    const pathname = rawUrl.slice(0, qIndex);
+    const search = rawUrl.slice(qIndex + 1);
+    const params = new URLSearchParams(search);
+    let mutated = false;
+    for (const key of params.keys()) {
+        if (SENSITIVE_QUERY_PARAM.test(key)) {
+            params.set(key, "[REDACTED]");
+            mutated = true;
+        }
+    }
+    return mutated ? `${pathname}?${params.toString()}` : rawUrl;
+});
+
+const morganFormat = process.env.NODE_ENV === "production" ? "combined" : "dev";
+
 // Middleware
 app.use(
     cors({
@@ -38,6 +62,7 @@ app.use(
         credentials: true
     })
 );
+app.use(morgan(morganFormat));
 app.use(express.json());
 
 // Health endpoint
