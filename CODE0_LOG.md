@@ -263,3 +263,16 @@ IT did some mistake in the monitor controller and remove the chat history
 It successfully created the MongoDB Schema and integrate the Statuscode and Auto-healing-bar whenever applied 
 
 -
+**My personal experience**
+My personal experience with the application is very bad as it is taking lot of time only for thinking and generating the code which is generate by the another LLM like Chatgpt in 1 minutes,it almost takes 15 minutes of my time and ends up making the additional folder with no codes in it 
+
+It also struggle with the task as sometime it gets generate the wrong or edit in the wrong way and need to again check the logs and commit of github to solve that issue
+
+Chat history is also very bad if the prompt or task is vey big then it sometime chat history completely wiped and dont show any trace of the that task chat,it only show the history of the first task.
+
+
+Code0 token is also very limited it get exhausted very quickly and if it get exhausted it dont show the previous chat history and need to wait for the next 24 hours for the next tokens
+
+**But the good thing is it is able to fix the issue when i report it**
+
+If there are multiple tools avaliable then i will always prefer another tools rather then the Code0
