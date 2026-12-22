@@ -276,6 +276,7 @@ There are 14 suites. They cover auth, probes and incidents, the scheduler, failu
 ## Documentation
 
 - **[docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)**: the system design diagram, each user flow step by step, and the full error catalogue.
+- **[DEPLOYMENT.md](DEPLOYMENT.md)**: production setup. The frontend runs on Vercel and the API on AWS EC2 (Docker behind Nginx, HTTPS through `lazarus-api.duckdns.org`), with environment variables, release steps and troubleshooting.
 - **[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)**: covers the architecture, data model, monitoring pipeline, diagnostics, auto-healing, full API reference, security model, deployment and known gaps.
 
 ## Author
